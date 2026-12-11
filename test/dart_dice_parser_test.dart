@@ -1883,6 +1883,42 @@ void main() {
       expect(rerollable(once), isEmpty);
     });
 
+    test('@lock=f keeps only the failures: the 1s stay and the 6s '
+        're-roll', () async {
+      final summary = await rollFor('3d6#s6#f1 @lock=f', [1, 6, 3]);
+
+      expect(rerollable(summary), [6, 3]);
+
+      final pushed = await pushFor(summary, [6, 1]);
+
+      expect(shown(pushed), ['1FL', '6S', '1F']);
+      expect(rerollable(pushed), [6]);
+    });
+
+    test('@lock=f keeps critical failures too', () async {
+      final summary = await rollFor('3d6#cf1#s6 @lock=f', [1, 6, 3]);
+
+      expect(rerollable(summary), [6, 3]);
+      expect([
+        for (final die in summary.results) die.pushLock,
+      ], everyElement(PushLock.failures));
+    });
+
+    test('@lock=f on mixed dice re-rolls successes and critical successes '
+        'and keeps the 1s', () async {
+      final summary = await rollFor(
+        '(1d10 + 1d6)#s>=6#cs>=10#f1 @lock=f',
+        [10, 1],
+      );
+
+      expect(rerollable(summary), [10]);
+
+      final pushed = await pushFor(summary, [1]);
+
+      expect(pushed.failureCount, 2);
+      expect(rerollable(pushed), isEmpty);
+    });
+
     test('@lock=sf on one pool leaves the 1s of another pool to '
         're-roll', () async {
       final summary = await rollFor(
@@ -2013,7 +2049,7 @@ void main() {
       '5d6#s6 @push=once',
       '5d6#s6 @lock=x',
       '5d6#s6 @lock=S',
-      '"Base": 3d6#s6 @lock=f, "Gear": 1d6',
+      '"Base": 3d6#s6 @lock=fs, "Gear": 1d6',
     ]) {
       test('rejects $formula', () {
         expect(() => DiceExpression.create(formula), throwsFormatException);
