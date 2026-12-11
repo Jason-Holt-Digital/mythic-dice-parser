@@ -18,7 +18,7 @@ The public API is exported by `lib/mythic_dice_parser.dart`. Results are immutab
 | `RollSummary` | `lib/src/roll_summary.dart` | Final roll-level view |
 | `GroupResult` | `lib/src/group_result.dart` | One labeled pool |
 | `DieScoreRule` | `lib/src/die_score_rule.dart` | Count type, comparison, optional target |
-| `PushLock` | `lib/src/push_lock.dart` | Success, success/failure, or no-score lock |
+| `PushLock` | `lib/src/push_lock.dart` | Success, success/failure, failure-only, or no-score lock |
 | `reroll()`, `rerollableDice()` | `lib/src/push.dart` | Push execution and replacement selection |
 | `RolledDieIListExtensions` | `lib/src/extensions.dart` | Sum and score-count getters |
 | `pprint()` | `lib/src/roll_result.dart` | Indented result-tree rendering |
@@ -55,7 +55,7 @@ For a subtracted die, `result` is negated. `isMaxResult` compares the displayed 
 | `OpType` | Values, arithmetic, dice, modifiers, comma, total | `lib/src/enums.dart` |
 | `CountType` | Count, success, failure, critical success/failure | `lib/src/enums.dart` |
 | `CountComparison` | Equal, less, less-or-equal, greater, greater-or-equal | `lib/src/enums.dart` |
-| `PushLock` | `successes`, `successesAndFailures`, `none` | `lib/src/push_lock.dart` |
+| `PushLock` | `successes`, `successesAndFailures`, `failures`, `none` | `lib/src/push_lock.dart` |
 
 ## Equality and JSON
 

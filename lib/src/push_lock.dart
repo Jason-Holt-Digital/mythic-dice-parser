@@ -9,6 +9,9 @@ enum PushLock {
   /// critical failures.
   successesAndFailures('sf'),
 
+  /// `@lock=f`: dice counted as failures or critical failures.
+  failures('f'),
+
   /// `@lock=none`: no die.
   none('none');
 
@@ -26,6 +29,7 @@ enum PushLock {
     successes => die.success || die.critSuccess,
     successesAndFailures =>
       die.success || die.critSuccess || die.failure || die.critFailure,
+    failures => die.failure || die.critFailure,
     none => false,
   };
 }

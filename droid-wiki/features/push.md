@@ -11,7 +11,7 @@ A push replaces selected active dice from a previous `RollSummary`, preserving l
 |---|---|---|
 | `rerollableDice()` | Plan which current dice a push would replace, in result order | `lib/src/push.dart` |
 | `reroll()` | Replace eligible dice and return a new summary | `lib/src/push.dart` |
-| `PushLock` | Interpret `@lock=s`, `sf`, and `none` | `lib/src/push_lock.dart` |
+| `PushLock` | Interpret `@lock=s`, `sf`, `f`, and `none` | `lib/src/push_lock.dart` |
 | `DieScoreRule` | Reapply one recorded scoring comparison | `lib/src/die_score_rule.dart` |
 | `RolledDie.scoreRules` | Carry pool-specific scoring across copies and pushes | `lib/src/rolled_die.dart` |
 | `RollSummary.pushCount`, `pushLimit` | Expose push history and formula budget | `lib/src/roll_summary.dart` |
@@ -36,7 +36,7 @@ A die is kept if any of these applies:
 3. The caller's `lockWhere` returns true.
 4. Without a caller predicate, its recorded `@lock` policy keeps it.
 
-No recorded policy defaults to `PushLock.successes`. `@lock=s` keeps ordinary or critical successes. `@lock=sf` also keeps ordinary or critical failures. `@lock=none` disables score-based locking, but cannot unlock constants or previously locked dice.
+No recorded policy defaults to `PushLock.successes`. `@lock=s` keeps ordinary or critical successes. `@lock=sf` also keeps ordinary or critical failures. `@lock=f` keeps only ordinary or critical failures, so successes re-roll. `@lock=none` disables score-based locking, but cannot unlock constants or previously locked dice.
 
 Policies use scoring **flags**, not face values: an unscored six is not automatically a success. A caller predicate replaces the tag/default predicate rather than combining with it. The innermost pool tag wins over an enclosing tag because `TagOp` only stamps dice that lack a policy.
 

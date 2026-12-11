@@ -64,7 +64,7 @@ Count, keep/drop, clamp, reroll, explode, and compound construction invokes `fol
 
 Use `"Attack": 2d6`: the colon is outside the closing quote. Some AST display strings still show the older shape, so do not use `toString()` as a guaranteed parseable serialization.
 
-Tags have letter-only keys and nonempty values terminated by a space, comma, `)`, or `}`. A consecutive tag run becomes one map, with the last duplicate key winning. `@push` requires an integer at least one; `@lock` accepts exactly `s`, `sf`, or `none`. Other keys remain client metadata. See [Groups and tags](../features/groups-and-tags.md) and [Push](../features/push.md) for runtime scope.
+Tags have letter-only keys and nonempty values terminated by a space, comma, `)`, or `}`. A consecutive tag run becomes one map, with the last duplicate key winning. `@push` requires an integer at least one; `@lock` accepts exactly `s`, `sf`, `f`, or `none`. Other keys remain client metadata. See [Groups and tags](../features/groups-and-tags.md) and [Push](../features/push.md) for runtime scope.
 
 Place new dice forms before generic `d` when they share a prefix. Named dice resolve at parse time, accept lowercase names in formulas, and capture the registered faces in the AST. Registering names normalizes case, but does not make uppercase formula names valid.
 

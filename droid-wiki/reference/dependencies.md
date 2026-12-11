@@ -10,7 +10,7 @@
 | `equatable` | `^2.0.0` | Value equality in `lib/src/roll_result.dart`, `lib/src/die_score_rule.dart` |
 | `fast_immutable_collections` | `^11.0.0` | Immutable dice lists in `lib/src/rolled_die.dart`, `lib/src/group_result.dart` |
 | `logging` | `^1.3.0` | Result and operation logs in `lib/src/dice_expression.dart`, `lib/src/utils.dart` |
-| `petitparser` | `^7.0.2` | Expression grammar in `lib/src/parser.dart` |
+| `petitparser` | `^7.3.0` | Expression grammar in `lib/src/parser.dart` |
 
 There are no Flutter, database, HTTP client, or physics-engine dependencies in the manifest.
 

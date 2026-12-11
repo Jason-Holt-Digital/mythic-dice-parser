@@ -6,7 +6,7 @@
 
 - **Package name:** `mythic_dice_parser`
 - **Version:** 8.2.0
-- **SDK requirement:** Dart >=3.13.0
+- **SDK requirement:** Dart >=3.14.0
 - **Distribution:** Not published to a package registry (`publish_to: none`). Consumers depend on a commit through git: `git: {url: https://github.com/Jason-Holt-Digital/mythic-dice-parser.git, ref: <commit sha>}`, and pick up a release by bumping `ref`.
 
 ## Build & Development Commands
@@ -94,7 +94,7 @@ example/
 
 | Package | Purpose |
 |---------|---------|
-| `petitparser` | Parser combinator for dice notation (^7.0.2) |
+| `petitparser` | Parser combinator for dice notation (^7.3.0) |
 | `fast_immutable_collections` | Immutable collections (`IList`) |
 | `equatable` | Value equality |
 | `collection` | Collection utilities |

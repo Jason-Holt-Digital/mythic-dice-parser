@@ -60,9 +60,8 @@ Parser<DiceExpression> parserBuilder(DiceResultRoller roller) {
           .flatten(message: 'integer expected')
           .trim()
           .map(SimpleValue.new),
-    );
-  // parens & curlies
-  builder.group()
+    )
+    // parens & curlies
     ..wrapper(
       _followedByExpression(char('(').trim()),
       char(')').trim(),
