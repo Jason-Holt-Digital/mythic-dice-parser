@@ -1994,6 +1994,21 @@ void main() {
       ], everyElement(PushLock.failures));
     });
 
+    test('@lock=f on mixed dice re-rolls successes and critical successes '
+        'and keeps the 1s', () async {
+      final summary = await rollFor('(1d10 + 1d6)#s>=6#cs>=10#f1 @lock=f', [
+        10,
+        1,
+      ]);
+
+      expect(rerollable(summary), [10]);
+
+      final pushed = await pushFor(summary, [1]);
+
+      expect(pushed.failureCount, 2);
+      expect(rerollable(pushed), isEmpty);
+    });
+
     test('@lock=sf on one pool leaves the 1s of another pool to '
         're-roll', () async {
       final summary = await rollFor(
