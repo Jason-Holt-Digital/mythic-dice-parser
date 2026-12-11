@@ -147,7 +147,7 @@ void main() {
 * push tags (rules for `reroll()`, see [Push rules in the formula](#push-rules-in-the-formula))
   * `5d6#s6 @push=1` -- the roll can be pushed once. `N` must be 1 or more. Without `@push`, pushes are unlimited
   * `3d6#s6#f1 @lock=sf` -- a push keeps the dice counted as successes or failures
-  * `@lock=s` keeps successes and critical successes (the default), `@lock=sf` also keeps failures and critical failures, `@lock=none` re-rolls every die
+  * `@lock=s` keeps successes and critical successes (the default), `@lock=sf` also keeps failures and critical failures, `@lock=f` keeps only failures and critical failures, `@lock=none` re-rolls every die
   * Any other value of `@push` or `@lock` is a `FormatException`
 
 * named die types (custom dice registration)
@@ -655,6 +655,7 @@ Two tags set the push rules, so they travel with the formula text:
 | `@push=N` | the whole roll, wherever it is written | the roll may be pushed `N` times (`N` ≥ 1). Without it, pushes are unlimited |
 | `@lock=s` | the dice under the tag | keep successes and critical successes. This is the default |
 | `@lock=sf` | the dice under the tag | also keep failures and critical failures |
+| `@lock=f` | the dice under the tag | keep only failures and critical failures; successes re-roll |
 | `@lock=none` | the dice under the tag | keep nothing; every die re-rolls |
 
 A tag written after a pool applies to that pool. A tag written after a parenthesised roll
