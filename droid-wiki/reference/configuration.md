@@ -7,7 +7,7 @@ The package has no environment file or server configuration layer. Its main sett
 | Setting | Value | Source |
 | --- | --- | --- |
 | Package | `mythic_dice_parser` 8.3.0 | `pubspec.yaml` |
-| SDK | `^3.8.0` | `pubspec.yaml` |
+| SDK | `^3.14.0` | `pubspec.yaml` |
 | Publishing | `publish_to: none`; consumers use a git dependency pinned by `ref` | `pubspec.yaml` |
 | Analyzer | Very Good Analysis, strict casts and raw types | `analysis_options.yaml` |
 | Analyzer exclusions | `example/**` | `analysis_options.yaml` |

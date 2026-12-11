@@ -4,7 +4,7 @@ This is a recommended local edit/check/review loop. `CONTRIBUTING.md` does not i
 
 ## Prepare the toolchain
 
-Use an SDK satisfying `pubspec.yaml`: Dart `^3.8.0`. The `mise.toml` pin is `3.7`, below that minimum; do not assume the pin can resolve this package. CI uses stable Dart. See [Tooling](tooling.md) for the configuration map.
+Use an SDK satisfying `pubspec.yaml`: Dart `^3.14.0`. The `mise.toml` pin is `3.7`, below that minimum; do not assume the pin can resolve this package. CI uses stable Dart. See [Tooling](tooling.md) for the configuration map.
 
 From the repository root, install or refresh dependencies using the same command as CI:
 

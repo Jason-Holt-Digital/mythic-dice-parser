@@ -1,6 +1,6 @@
 # Getting started
 
-Use Dart 3.8 or newer within the `^3.8.0` SDK range in `pubspec.yaml`. The package is pure Dart; Chrome is needed only for the browser test target.
+Use Dart 3.14 or newer within the `^3.14.0` SDK range in `pubspec.yaml`. The package is pure Dart; Chrome is needed only for the browser test target.
 
 ## Prepare the checkout
 

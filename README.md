@@ -14,7 +14,7 @@ exploding, compounding, and other variations.
 
 ## Requirements
 
-* A stable Dart SDK that satisfies the `pubspec.yaml` constraint (`>=3.8.0 <4.0.0`), available on your `PATH`.
+* A stable Dart SDK that satisfies the `pubspec.yaml` constraint (`>=3.14.0 <4.0.0`), available on your `PATH`.
   * **_NOTE_**: `mise.toml` currently pins Dart 3.7, which does not satisfy that constraint. Use a compatible SDK instead of that pin.
 
 No environment variables, credentials, databases, or local services are needed to run the examples or the VM tests.

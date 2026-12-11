@@ -4,7 +4,7 @@ These are verified maintenance opportunities from this checkout, not changes mad
 
 ## Align the SDK declaration
 
-`mise.toml` pins Dart 3.7, while `pubspec.yaml` requires `^3.8.0`. A developer who follows the pin cannot satisfy the package constraint. Align the local tool declaration with a supported SDK and verify the format/analyze/test workflow.
+`mise.toml` pins Dart 3.7, while `pubspec.yaml` requires `^3.14.0`. A developer who follows the pin cannot satisfy the package constraint. Align the local tool declaration with a supported SDK and verify the format/analyze/test workflow.
 
 ## Refresh older API examples
 

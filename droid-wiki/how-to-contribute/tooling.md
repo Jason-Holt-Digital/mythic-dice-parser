@@ -6,7 +6,7 @@ The development toolchain is Dart plus standard formatter, analyzer, and test co
 
 | Path | Actual configuration |
 | --- | --- |
-| `pubspec.yaml` | Package `mythic_dice_parser` 8.3.0, SDK `^3.8.0`, five runtime and five development dependencies |
+| `pubspec.yaml` | Package `mythic_dice_parser` 8.3.0, SDK `^3.14.0`, five runtime and five development dependencies |
 | `analysis_options.yaml` | `package:very_good_analysis/analysis_options.yaml`, strict casts/raw types, excludes `example/**` |
 | `mise.toml` | Dart `3.7`, below the package SDK minimum |
 | `.github/workflows/dart.yml` | Stable Dart validation, VM/Chrome tests, assertion-enabled examples, global branch-coverage collection |
