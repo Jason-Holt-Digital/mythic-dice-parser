@@ -19,7 +19,7 @@ These terms describe the library's notation, evaluation model, and push mechanic
 | Scoring count | `#s`, `#f`, `#cs`, or `#cf` marks dice without replacing them with a count | `lib/src/ast_ops.dart` |
 | Score rule | Recorded comparison reapplied to a die's replacement on push | `lib/src/die_score_rule.dart` |
 | Push | Standalone `reroll()` of unlocked active dice from an existing summary | `lib/src/push.dart` |
-| Push lock | Per-die rule chosen by `@lock=s`, `sf`, or `none` | `lib/src/push_lock.dart` |
+| Push lock | Per-die rule chosen by `@lock=s`, `sf`, `f`, or `none` | `lib/src/push_lock.dart` |
 | Push limit | Smallest `@push=N` in the result tree; caller-enforced budget | `lib/src/roll_summary.dart` |
 | Subtracted die | Right-side die with negated `result` and `subtracted: true` | `lib/src/roll_result.dart` |
 | Folded subtraction | Right-side dice collapsed to one negative constant for compatibility | `lib/src/ast_core.dart` |

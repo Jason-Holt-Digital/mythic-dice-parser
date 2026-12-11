@@ -94,7 +94,7 @@ example/
 
 | Package | Purpose |
 |---------|---------|
-| `petitparser` | Parser combinator for dice notation (^7.0.2) |
+| `petitparser` | Parser combinator for dice notation (^7.3.0) |
 | `fast_immutable_collections` | Immutable collections (`IList`) |
 | `equatable` | Value equality |
 | `collection` | Collection utilities |

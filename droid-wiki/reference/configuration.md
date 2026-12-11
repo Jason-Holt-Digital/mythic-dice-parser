@@ -36,7 +36,7 @@ Constants are not a global work budget, and callback-based rollers do not enforc
 
 ## Formula-level settings
 
-`@push=N` declares a positive push budget for the whole roll. The minimum across the result tree wins. `@lock=s`, `sf`, or `none` controls per-die selection, with inner pool rules taking precedence. A caller-supplied `lockWhere` predicate overrides tag selection, but not existing locks or constant locking.
+`@push=N` declares a positive push budget for the whole roll. The minimum across the result tree wins. `@lock=s`, `sf`, `f`, or `none` controls per-die selection, with inner pool rules taking precedence. A caller-supplied `lockWhere` predicate overrides tag selection, but not existing locks or constant locking.
 
 These rules live in `lib/src/parser.dart`, `lib/src/ast_core.dart`, `lib/src/push_lock.dart`, and `lib/src/push.dart`. `RollSummary.pushLimit` is informational; the caller must enforce it. Other tag keys remain metadata. See [Push](../features/push.md).
 

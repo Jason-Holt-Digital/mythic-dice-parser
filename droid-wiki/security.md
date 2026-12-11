@@ -8,7 +8,7 @@ The library accepts formula strings and values from injectable rollers. It does 
 
 Some invalid operations fail only during async evaluation. For example, comparison modifiers may need a target, and standard dice validate counts and sides in `lib/src/ast_dice.dart`. Catch failures around both creation and `await expression.roll()`.
 
-Tags are not commands or executable code. Most keys are accepted as metadata, while `push` must parse to a positive integer and `lock` must be one of `s`, `sf`, or `none`. Applications should escape labels and tag values when rendering them into another language or UI.
+Tags are not commands or executable code. Most keys are accepted as metadata, while `push` must parse to a positive integer and `lock` must be one of `s`, `sf`, `f`, or `none`. Applications should escape labels and tag values when rendering them into another language or UI.
 
 ## Built-in bounds
 

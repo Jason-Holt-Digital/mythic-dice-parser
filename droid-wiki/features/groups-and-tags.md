@@ -50,7 +50,7 @@ graph LR
 
 Tag keys contain letters; values are nonempty and stop at a space, comma, `)`, or `}` in `lib/src/parser.dart`. Side-by-side tags form one map, so the last repeated key wins. An enclosing `TagOp` merges with existing node tags.
 
-Ordinary tags are metadata. `@push=N` and `@lock=s|sf|none` also affect push behavior and are validated while parsing. The minimum push limit across the tree wins; an inner pool's lock rule wins over an enclosing one. See [Push](push.md), rather than inferring game rules from group metadata alone.
+Ordinary tags are metadata. `@push=N` and `@lock=s|sf|f|none` also affect push behavior and are validated while parsing. The minimum push limit across the tree wins; an inner pool's lock rule wins over an enclosing one. See [Push](push.md), rather than inferring game rules from group metadata alone.
 
 For unlabeled formulas, inspect `summary.detailedResults.tags` or the relevant descendant node. `lib/src/roll_summary.dart` harvests tags by walking the result tree, including labels found only among discarded dice.
 
