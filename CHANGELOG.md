@@ -2,7 +2,7 @@
 
 ## 📈 Enhancements
 - **`@lock=f`: a push keeps only failures.** The dice counted as failures or critical failures stay and every other die re-rolls, successes included: in `3d6#s6#f1 @lock=f` the 1s stay and the 6s re-roll. New `PushLock.failures`.
-- The parentheses and braces wrappers register on `ExpressionBuilder.wrapper`; petitparser 7.3.0 deprecated `ExpressionGroup.wrapper`. petitparser is now `^7.3.0`.
+- The parentheses and braces wrappers register on `ExpressionBuilder.wrapper`; petitparser 7.3.0 deprecated `ExpressionGroup.wrapper`. petitparser is now `^7.3.0`, which needs Dart 3.14, so the SDK constraint is now `^3.14.0`.
 # 8.3.0
 
 ## 📈 Enhancements
