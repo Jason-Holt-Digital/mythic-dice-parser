@@ -43,6 +43,9 @@ jobs:
       - name: Analyze project source
         run: dart analyze --fatal-infos .
 
+      - name: Check AGENTS.md against the repository
+        run: dart run tool/check_agents_md.dart
+
       - name: "VM Tests"
         run: dart test --platform vm
       - name: "Chrome Tests"
