@@ -3,6 +3,7 @@ import 'package:mythic_dice_parser/src/dice_roller.dart';
 import 'package:mythic_dice_parser/src/die_score_rule.dart';
 import 'package:mythic_dice_parser/src/enums.dart';
 import 'package:mythic_dice_parser/src/roll_result.dart';
+import 'package:mythic_dice_parser/src/roll_step.dart';
 import 'package:mythic_dice_parser/src/rolled_die.dart';
 
 /// Sort operation (ascending or descending).
@@ -466,7 +467,7 @@ class CompoundingDice extends BinaryDice {
   }
 }
 
-/// Exploding dice operation (!, !o).
+/// Exploding dice operation (!, !o, !"symbol", !o"symbol").
 class ExplodingDice extends BinaryDice {
   /// Creates an exploding dice op.
   new(
@@ -474,12 +475,19 @@ class ExplodingDice extends BinaryDice {
     super.left,
     super.right,
     super.roller, {
+    this.symbol,
     this.limit = DiceRoller.defaultRerollLimit,
   }) {
     if (name.startsWith('!o')) {
       limit = 1;
     }
   }
+
+  /// The symbol that makes a die explode, or `null` when the number does.
+  ///
+  /// The dice are then the ones a player gets with `DieAction.rollAnother`
+  /// on every unexploded die that shows the symbol, until none is left.
+  final String? symbol;
 
   /// Maximum number of explosions.
   int limit;
@@ -490,6 +498,10 @@ class ExplodingDice extends BinaryDice {
     final rhs = await right();
 
     bool shouldExplode(RolledDie rolledDie) {
+      if (symbol != null) {
+        return !rolledDie.exploded &&
+            (rolledDie.face?.symbols.contains(symbol) ?? false);
+      }
       final val = rolledDie.result;
       if (!rolledDie.dieType.explodable) {
         logger.finest('$rolledDie cannot compound due to dieType');
@@ -521,14 +533,25 @@ class ExplodingDice extends BinaryDice {
       newResults.add(RolledDie.copyWith(rolledDie, exploded: true));
       var numExplosions = 0;
       RolledDie rerolledDie;
+      bool explodesAgain;
       do {
-        rerolledDie = (await roller.reroll(
-          rolledDie,
-          '(explode #${numExplosions + 1})',
-        )).results.first;
+        rerolledDie = symbol != null
+            ? await rollLike(rolledDie, roller)
+            : (await roller.reroll(
+                rolledDie,
+                '(explode #${numExplosions + 1})',
+              )).results.first;
         numExplosions++;
-        newResults.add(RolledDie.copyWith(rerolledDie, explosion: true));
-      } while (shouldExplode(rerolledDie) && numExplosions < limit);
+        explodesAgain = shouldExplode(rerolledDie) && numExplosions < limit;
+        newResults.add(
+          RolledDie.copyWith(
+            rerolledDie,
+            explosion: true,
+            // A number explosion marks only the first die of a chain.
+            exploded: symbol != null && explodesAgain,
+          ),
+        );
+      } while (explodesAgain);
     }
 
     return RollResult(

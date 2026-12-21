@@ -69,6 +69,21 @@ Iterable<({NamedDie die, bool labeled})> checkNamedDice(
     case CompoundingDice(:final name, :final left, :final right):
       numbered(right, name, numbersOnly: true);
       return numbered(left, name, numbersOnly: true);
+    case ExplodingDice(:final name, :final left, :final symbol?, :final limit):
+      final dice = checkNamedDice(left);
+      bool shows(DieFace face) => face.symbols.contains(symbol);
+      if (!dice.any((d) => d.die.faces.any(shows))) {
+        refuse("'$name' needs a die that can show that symbol");
+      }
+      for (final (:die, labeled: _) in dice) {
+        if (limit > 1 && die.faces.every(shows)) {
+          refuse(
+            "'$name' would never end, because every face of the die "
+            "'${die.name}' shows that symbol",
+          );
+        }
+      }
+      return dice;
     case DropOp(:final name, :final left, :final right) ||
         DropHighLowOp(:final name, :final left, :final right) ||
         ClampOp(:final name, :final left, :final right) ||

@@ -95,9 +95,9 @@ Future<RollSummary> runStep(
         discarded.add(RolledDie.discard(die));
       case DieAction.reroll:
         discarded.add(RolledDie.discard(die));
-        results.add(await _rollLike(die, diceRoller));
+        results.add(await rollLike(die, diceRoller));
       case DieAction.rollAnother:
-        final another = await _rollLike(die, diceRoller);
+        final another = await rollLike(die, diceRoller);
         results
           ..add(RolledDie.copyWith(die, exploded: true))
           ..add(RolledDie.copyWith(another, explosion: true));
@@ -132,7 +132,7 @@ List<DieAction> _actions(RollSummary summary, DieActionChooser actionFor) => [
 
 /// Rolls a new die like [die]: in its group, scored by its rules, with its
 /// `@lock=` rule, and subtracted when [die] is.
-Future<RolledDie> _rollLike(RolledDie die, DiceResultRoller roller) async {
+Future<RolledDie> rollLike(RolledDie die, DiceResultRoller roller) async {
   final rolled = (await roller.reroll(die)).results.single;
   final scored = die.scoreRules.fold(
     RolledDie.copyWith(

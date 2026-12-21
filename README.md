@@ -105,6 +105,7 @@ void main() {
     * `4d6 !<2` - explode if <2
     * To explode only once, use syntax `!o` 
       * `4d6 !o<5`
+    * `2dskill !"explosive"` -- explode every die that shows the symbol `explosive`, see [Exploding on a symbol](#exploding-on-a-symbol)
 * compounding dice (Shadowrun, L5R, etc). Similar to exploding, but the additional rolls for each
   dice are added together as a single "roll". The original roll is replaced by the sum of it and any additional rolls.
   * `5d6 !!` -- roll `5` `6`-sided dice, compound
@@ -749,7 +750,7 @@ Only scoring is applied again. Operators that change the dice are not run a seco
 | count `#s` `#f` `#cs` `#cf` | scored by the rules of the die it replaces |
 | clamp `c<` `c>` | keeps the face it rolled; not clamped |
 | drop / keep `kh` `-l` `-<` ... | takes the place of a kept die; dropped dice stay dropped and nothing is dropped again |
-| explode `!`, compound `!!`, penetrate `p` | does not explode. A die an explosion added is re-rolled like any other die; it has the rules of counts written after the explosion only |
+| explode `!`, compound `!!`, penetrate `p` | does not explode. A die an explosion added is re-rolled like any other die. After `!` it has the rules of counts written after the explosion only, and after `!"symbol"` also those of the die it came from |
 | reroll `r` `ro` | keeps the face it rolled; not re-rolled again |
 | sort `s` `sd` | stays in the position of the die it replaces |
 | subtraction `-` | both sides re-roll. A new die in the place of a subtracted die is scored by the face it rolled, then subtracted |
@@ -855,10 +856,43 @@ to the `@lock` tags, so pass `lockWhere` to `reroll()` to keep the dice that sho
 
 `DiceExpression.create` throws a `FormatException` that names the operator and the die when they do not fit:
 
-* Keep, drop, sort, clamp, re-roll, explode, scoring, `#` with a target and `-` need a number on every face.
+* Keep, drop, sort, clamp, re-roll, explode on a number, scoring, `#` with a target and `-` need a number on every face.
 * `*`, the right side of `-`, `!!`, `{}` and a comma without labels subtract dice or add them up to one number. They
   refuse a die with symbols, because the symbols would be lost. Join pools with `+`, or give them labels.
 * `3dring#` works on any die and gives the number of dice.
+
+## Exploding on a symbol
+
+Put the symbol in double quotes after `!`. Every die that shows it gives one extra die of the same type, and the
+extra die can do it again. In Warhammer Fantasy Roleplay 3rd edition, a Righteous Success does this:
+
+```dart
+final expertise = NamedDie('expertise', [
+  DieFace(),
+  DieFace(symbols: ['success']),
+  DieFace(symbols: ['success', 'righteous']),
+  DieFace(symbols: ['boon']),
+  DieFace(symbols: ['boon']),
+  DieFace(symbols: ['comet']),
+]);
+
+DiceExpression.create('2dexpertise !"righteous"', dice: [expertise]);
+```
+
+* `!o"righteous"` explodes once: the extra dice do not explode.
+* A die gives one extra die, also when it shows the symbol twice. A second explode on a symbol, as in
+  `!"explosive" !"flame"`, skips the dice that have already given one.
+* Dice without the symbol stay as they are, so `(3dring + 2dskill + 1d6) !"explosive"` works.
+* The symbol must be spelled as it is on the face, with the same capitals. It can have spaces, but no double quote.
+* The result is the same as `DieAction.rollAnother` on each unexploded die with the symbol until none is left. The
+  extra dice are in the group of the die they come from, with its scoring and its `@lock` rule. Every die that gave
+  an extra die is marked `exploded`. The order of the dice can differ: the formula finishes one die and its extra
+  dice before it goes on to the next.
+* `DiceExpression.create` throws a `FormatException` when no die before the operator can show the symbol, and when a
+  die shows it on every face, because that would never end. `!o` works on such a die.
+
+When the player decides which dice explode, as in Legend of the Five Rings, use a
+[step](#choosing-dice-after-a-roll) instead.
 
 ## Physical custom dice
 
