@@ -887,7 +887,7 @@ DiceExpression.create('2dexpertise !"righteous"', dice: [expertise]);
 * The result is the same as `DieAction.rollAnother` on each unexploded die with the symbol until none is left. The
   extra dice are in the group of the die they come from, with its scoring and its `@lock` rule. Every die that gave
   an extra die is marked `exploded`. The order of the dice can differ: the formula finishes one die and its extra
-  dice before it goes on to the next.
+  dice before it goes on to the next. A chain stops after 1,000 extra dice, as with `!`.
 * `DiceExpression.create` throws a `FormatException` when no die before the operator can show the symbol, and when a
   die shows it on every face, because that would never end. `!o` works on such a die.
 
