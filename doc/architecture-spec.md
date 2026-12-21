@@ -364,22 +364,37 @@ Tags are a simple key-value passthrough. The package parses them and attaches th
 
 **Important constraint:** Labels and tags are optional. Plain expressions like `2d6+4` must continue to work exactly as they do today, with no grouping overhead in the result unless grouping syntax is explicitly used.
 
-### D7: Push Mechanic
+### D7: Steps After a Roll, and Push
 
-**Decision:** Method on the result object, not grammar syntax.
+**Decision:** Functions that take a result and return a new one, not grammar syntax. One engine, `applyActions()`, applies an action to each die: keep, drop, re-roll, or roll another. Push (`reroll()`) is a preset of it.
 
-Push is inherently interactive: the user decides which dice to lock based on what they see. That’s a runtime decision, not a parse-time expression. It belongs as a method on the result:
+What a player does after a roll is interactive: they decide based on what they see. That is a runtime decision, not a parse-time expression.
 
 ```dart
-final pushed = await outcome.reroll(
-  lockWhere: (die) => die.result == 6 || die.result == 1,
-  roller: roller,
+final kept = await applyActions(
+  summary,
+  (index, die) => picked.contains(index) ? DieAction.keep : DieAction.drop,
 );
+final pushed = await reroll(summary, roller: roller); // the formula's @lock rules
 ```
 
-The package provides: `reroll()` method on `RollOutcome` that accepts a lock predicate and a roller, marks matching dice as `locked: true`, re-rolls the rest, and returns a new `RollOutcome`.
+Three layers share the work:
 
-The client provides: the lock criteria (game-rule-specific), the UI for showing locked/unlocked state, and the trigger to push.
+|Layer  |Decides                                                                                   |
+|-------|------------------------------------------------------------------------------------------|
+|Formula|Automatic rules: keep highest, explode, score. Tags carry limits such as `@push=1`        |
+|Step   |Nothing. It applies the player's choice                                                   |
+|App    |Game rules: how many dice may be kept, which symbols cancel, whether the roll is a success|
+
+The library reports limits and does not enforce them.
+
+**Rationale:**
+
+- Dice are chosen by index in `results`. Two dice showing 1 are equal, so a predicate on the die alone cannot pick one of them.
+- A push differs from other steps in three ways: it locks the dice it keeps, adds 1 to `pushCount`, and always has `OpType.reroll`. Everything else is shared, so a change to how a new die gets its group, score rules and `@lock` rule applies to both.
+- A step reuses `OpType.reroll`, `explode` and `drop`. Apps switch over `OpType` and `DieType` exhaustively, so a new value would stop them compiling. A step's expression ends in `(choice)`, a push's in `(push)`.
+- "Roll another" marks the first die `exploded` and the new die `explosion`, as `!` does. An app can tell which dice have already given their extra die.
+- The actions are all read before the first die is rolled, because a player's selection can change while a roller waits for physical dice.
 
 ### D8: Aggregation Strategy
 
@@ -411,6 +426,50 @@ final expr2 = DiceExpression.create('2dgenesys_ability');
 This is a thin layer over existing custom faces (`2d[-1,-1,0,0,1,1]`) — it just lets you reference them by name instead of inlining the values every time.
 
 **Agent task:** Determine how the PetitParser grammar should handle `NdNAME` where NAME is a registered die type. The grammar currently matches `NdN` where the second N is a number, plus special cases like `dF`, `d%`, `D66`. Named types need to be a resolvable identifier.
+
+### D10: Dice From Outside
+
+**Decision:** A `DiceRoller` is the only way in for dice rolled outside the library, for the formula and for every step after it. `diceToRoll()` says which dice a step needs, and the parser checks the values at one place.
+
+**What a step asks for.** `diceToRoll(summary, actionFor)` lists the dice that get a new die. It reads the same action list as the step, so its order is the order of the roller's requests, one request per die. A D66 is one die and one request for two d6 values. `rerollableDice()` is the same function with the push preset.
+
+**Where values are checked.** `DiceResultRoller` checks the number of values and each value against the faces, and throws a `RangeError`. It is the one place that every roller's values pass through. A check inside `CallbackDiceRoller` would miss rollers an app writes itself, such as a prompt for physical dice that bounds an entry for `d[2,3,5,7]` by 2 and 7 and so accepts a 4. The error is not a `FormatException`, because apps read that as a bad formula. `PreRolledDiceRoller` also checks each value as it takes it. Without that, typing 62 for a D66 would be reported as running out of values.
+
+**Leftover values.** `PreRolledDiceRoller` ignores values nobody asked for. Callers that type values in up front know the number from `diceToRoll()`, and formulas whose number of dice is not known up front use `CallbackDiceRoller`. There is no API for the leftovers.
+
+**Symbol dice (planned, not built).** A roller is told the number of sides, or the list of face values. A player holding a die with symbols needs to see which die it is and what its faces show, and two faces can have the same value. So the request names the die, and the answer is the position of a face, from 1 to the number of faces:
+
+```dart
+final class DieFace {
+  const DieFace({this.number, this.symbols = const IList.empty()});
+  final int? number;
+  final IList<String> symbols;
+}
+
+final class SymbolDie {
+  SymbolDie(this.name, Iterable<DieFace> faces) : faces = IList(faces);
+  final String name;
+  final IList<DieFace> faces;
+}
+
+abstract class DiceRoller {
+  // roll() and rollVals() stay as they are.
+
+  /// Rolls [ndice] of [die]. Each value is the position of a face, from 1.
+  Stream<int> rollFaces(int ndice, SymbolDie die) =>
+      roll(ndice: ndice, nsides: die.faces.length);
+}
+
+DiceExpression.create('3dring + 2dskill', roller: roller, dice: [ring, skill]);
+```
+
+- The default body keeps every roller that extends `DiceRoller` compiling and working: a random, pre-rolled or 3D roller rolls a plain die with as many sides, and its value is the position. A class that `implements DiceRoller` has to add the method.
+- `CallbackDiceRoller` gets an optional `rollFacesCallback`. Without it, the default applies.
+- `rollVals()` does not fit: it answers with a value, which does not say which of two equal faces landed.
+- The dice are passed in for each roll and replace the app-wide registry of D9. Each `RolledDie` keeps its `SymbolDie`, so `diceToRoll()` shows the player the right die and a step can roll it again without the formula.
+- `DieType.nvals` is reused, for the reason given in D7.
+- A symbol die needs at least 2 faces, because `roll()` accepts no fewer sides.
+- The check in `DiceResultRoller` applies unchanged: a position is a face of a die with that many sides.
 
 -----
 

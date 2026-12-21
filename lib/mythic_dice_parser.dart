@@ -23,5 +23,6 @@ export 'src/group_result.dart';
 export 'src/push.dart';
 export 'src/push_lock.dart';
 export 'src/roll_result.dart';
+export 'src/roll_step.dart' hide runStep;
 export 'src/roll_summary.dart';
 export 'src/rolled_die.dart';

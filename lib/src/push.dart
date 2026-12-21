@@ -1,19 +1,19 @@
 import 'package:mythic_dice_parser/src/dice_roller.dart';
-import 'package:mythic_dice_parser/src/enums.dart';
 import 'package:mythic_dice_parser/src/push_lock.dart';
-import 'package:mythic_dice_parser/src/roll_result.dart';
+import 'package:mythic_dice_parser/src/roll_step.dart';
 import 'package:mythic_dice_parser/src/roll_summary.dart';
 import 'package:mythic_dice_parser/src/rolled_die.dart';
 
-/// Whether a push keeps [die] as it is: constants (`singleVal` and
-/// `totaled` dice, like the `+3` of `2d6+3`), dice an earlier push locked,
-/// and dice [lockWhere] picks. Without [lockWhere], the die's `@lock=` rule
-/// picks, and a die without one is kept when it is a (critical) success.
-bool _keptOnPush(RolledDie die, bool Function(RolledDie)? lockWhere) =>
-    die.locked ||
-    die.dieType == DieType.singleVal ||
-    die.totaled ||
-    (lockWhere ?? (die.pushLock ?? PushLock.successes).locks)(die);
+/// The step a push runs. It keeps the dice an earlier push locked and those
+/// [lockWhere] picks, and re-rolls the others. Without [lockWhere], the die's
+/// `@lock=` rule picks, and a die without one is kept when it is a (critical)
+/// success.
+DieActionChooser _pushActions(bool Function(RolledDie)? lockWhere) =>
+    (_, die) =>
+        die.locked ||
+            (lockWhere ?? (die.pushLock ?? PushLock.successes).locks)(die)
+        ? DieAction.keep
+        : DieAction.reroll;
 
 /// The dice of [summary] that [reroll] would re-roll with the same
 /// [lockWhere], in result order.
@@ -24,10 +24,7 @@ bool _keptOnPush(RolledDie die, bool Function(RolledDie)? lockWhere) =>
 List<RolledDie> rerollableDice(
   RollSummary summary, {
   bool Function(RolledDie)? lockWhere,
-}) => [
-  for (final die in summary.results)
-    if (!_keptOnPush(die, lockWhere)) die,
-];
+}) => diceToRoll(summary, _pushActions(lockWhere));
 
 /// Re-roll unlocked dice from a previous [RollSummary].
 ///
@@ -52,6 +49,9 @@ List<RolledDie> rerollableDice(
 /// keeps the face it rolled, takes the place of a kept die, and does not
 /// explode.
 ///
+/// A push is a preset of the step [applyActions] runs: it keeps and locks the
+/// dice described above, re-rolls the others, and counts as one push.
+///
 /// Can be called multiple times on successive results (multi-push). The
 /// new summary's `pushCount` is one more than [summary]'s; it keeps the
 /// formula's `pushLimit`, which this function does not enforce.
@@ -61,48 +61,4 @@ Future<RollSummary> reroll(
   RollSummary summary, {
   required DiceRoller roller,
   bool Function(RolledDie)? lockWhere,
-}) async {
-  final diceResultRoller = DiceResultRoller(roller);
-  final newResults = <RolledDie>[];
-  final newDiscarded = <RolledDie>[...summary.discarded];
-
-  for (final die in summary.results) {
-    if (_keptOnPush(die, lockWhere)) {
-      newResults.add(RolledDie.copyWith(die, locked: true));
-    } else {
-      newDiscarded.add(RolledDie.copyWith(die, discarded: true));
-      final rerolled = await diceResultRoller.reroll(die);
-      newResults.addAll(rerolled.results.map((r) => _replacementFor(die, r)));
-    }
-  }
-
-  final newRollResult = RollResult(
-    expression: '${summary.expression} (push)',
-    opType: OpType.reroll,
-    results: newResults,
-    discarded: newDiscarded,
-    left: summary.detailedResults,
-  );
-
-  return RollSummary(
-    detailedResults: newRollResult,
-    pushCount: summary.pushCount + 1,
-  );
-}
-
-/// [rolled] in the place of [replaced]: in its group, scored by its rules,
-/// with its `@lock=` rule, and subtracted when [replaced] was.
-RolledDie _replacementFor(RolledDie replaced, RolledDie rolled) {
-  final scored = replaced.scoreRules.fold(
-    RolledDie.copyWith(
-      rolled,
-      groupLabel: replaced.groupLabel,
-      scoreRules: replaced.scoreRules,
-      pushLock: replaced.pushLock,
-    ),
-    (die, rule) => rule.score(die),
-  );
-  return replaced.subtracted
-      ? RolledDie.copyWith(scored, result: -scored.result, subtracted: true)
-      : scored;
-}
+}) => runStep(summary, _pushActions(lockWhere), roller: roller, push: true);

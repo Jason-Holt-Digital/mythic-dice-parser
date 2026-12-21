@@ -11,7 +11,7 @@ A Dart library that parses and rolls dice notation such as `2d6+4`. `README.md` 
 
 ## Traps
 
-- A push (`push.dart`) re-rolls dice and scores each new die by the rules stored on the die it replaces. It does not run keep, drop, clamp, explode, or sort again.
+- A push (`push.dart`) is a preset of the step in `roll_step.dart`. A step scores each new die by the rules stored on the die it comes from. It does not run keep, drop, clamp, explode, or sort again.
 - `RolledDie.from`, `scoreRules`, and `pushLock` are left out of `toJson()` on purpose. A die rebuilt from JSON has no scoring rules, so a later push leaves its new dice unscored.
 - Do not add `scoreRules` or `pushLock` to `RolledDie.props`, or computed totals and counts to `GroupResult.props`.
 - `CommaOp` decides at run time whether its dice belong to labeled groups. The check must look at both `.results` and `.discarded`, or a group whose dice were all dropped loses its label.

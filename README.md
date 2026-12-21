@@ -255,8 +255,7 @@ groups, scoring, etc.).
 
 Values are consumed in the order the parser requests rolls. If the expression needs more
 values than provided (e.g., exploding dice trigger extra rolls), a
-`PreRolledDiceRollerExhaustedException` is thrown. Values are also range-validated against
-the die type (e.g., passing `7` for a d6 throws a `RangeError`).
+`PreRolledDiceRollerExhaustedException` is thrown. Values left over after the roll are ignored.
 
 ## CallbackDiceRoller (interactive / async dice input)
 
@@ -323,6 +322,14 @@ class My3DDiceRoller extends DiceRoller {
   }
 }
 ```
+
+## Values from outside are checked
+
+The parser checks what every roller returns, including `CallbackDiceRoller` and your own rollers. A roll,
+step or push throws a `RangeError` when:
+
+* there is not one value for each die, such as two values for `3d6`;
+* a value is not a face of the die, such as 7 for a d6 or 4 for `d[2,3,5,7]`.
 
 # CLI Usage
 
@@ -598,9 +605,89 @@ the events for your specific roll. In that case, pass an 'onRoll' method to the 
 ```
 
 
+# Choosing dice after a roll
+
+Many games let the player decide what happens to each die once it has landed. `applyActions()` takes a
+`RollSummary` and one `DieAction` per die, and returns a new `RollSummary`:
+
+| Action | What happens to the die |
+| --- | --- |
+| `keep` | stays as it is |
+| `drop` | moves to `discarded` |
+| `reroll` | moves to `discarded`, and a new die takes its place |
+| `rollAnother` | stays, marked `exploded`; a new die marked `explosion` follows it |
+
+```dart
+  final rolled = await DiceExpression.create('5d10+4 @keep=3').roll();
+
+  // The player tapped the first, third and fifth die
+  final picked = {0, 2, 4};
+  final kept = await applyActions(
+    rolled,
+    (index, die) => picked.contains(index) ? DieAction.keep : DieAction.drop,
+  );
+
+  // Each kept 10 that has not given its extra die yet gives one
+  final exploded = await applyActions(
+    kept,
+    (index, die) => die.result == 10 && !die.exploded
+        ? DieAction.rollAnother
+        : DieAction.keep,
+    roller: RNGRoller(),
+  );
+```
+
+* **Pick dice by index.** `index` is the die's place in `summary.results`. Two dice of the same kind that
+  show 1 are equal under `==`, so picking by value picks both.
+* **The index is not the order rolled.** A count operator moves the dice it matches to the front:
+  `4d10#s>=6` that rolls 2, 7, 3, 4 has the results 7, 2, 3, 4.
+* Constants, such as the `+4` above, always stay.
+* A new die is of the same kind as the die it comes from, in the same group, scored by the same `#s`, `#f`,
+  `#cs` and `#cf` and under the same `@lock` rule. It is subtracted when that die is.
+* The earlier summary does not change. To undo a step, go back to it.
+* The library does not enforce the rules of a game. A tag such as `@keep=3` reaches the app in
+  `detailedResults.tags`, and the app decides whether the player may confirm.
+
+[Push](#push--re-roll) is a preset of this step for games that lock some dice and re-roll the rest.
+
+## Steps with dice from outside
+
+A step takes any `DiceRoller`, so physical dice, 3D dice and Bluetooth dice work for every action.
+`diceToRoll()` takes the same arguments and lists the dice that will get a new die, in the order the
+roller is asked for them. `rerollableDice()` does the same for a push. There are two ways to use it:
+
+```dart
+  DieAction actionFor(int index, RolledDie die) =>
+      picked.contains(index) ? DieAction.reroll : DieAction.keep;
+
+  // 1. Tell the player which dice to pick up, then feed in what they show
+  final toRoll = diceToRoll(rolled, actionFor); // for example three d10
+  final typedIn = await applyActions(
+    rolled,
+    actionFor,
+    roller: PreRolledDiceRoller([4, 9, 2]),
+  );
+
+  // 2. Ask for each die when the step needs it
+  final onDemand = await applyActions(
+    rolled,
+    actionFor,
+    roller: myCallbackDiceRoller,
+  );
+```
+
+* Pass a `roller` whenever the step rolls a die. Without one, the new dice are random.
+* The roller is asked for one die at a time.
+* Each die takes one value: the face it shows, also when the die is subtracted. A D66 takes two d6 values,
+  the tens and then the ones.
+* `PreRolledDiceRoller` ignores values left over after the step. Compare the number of values with
+  `diceToRoll()` first when a player types them in.
+
 # Push / Re-roll
 
 The push mechanic (Year Zero Engine, etc.) allows locking certain dice and re-rolling the rest.
+`reroll()` is a preset of the [step above](#choosing-dice-after-a-roll): it re-rolls every die that is not
+locked, marks the dice it keeps `locked`, and adds 1 to `pushCount`. Other steps do neither.
 It operates on a `RollSummary` result. The formula can set the push rules with tags
 (see [Push rules in the formula](#push-rules-in-the-formula)), or the caller passes a `lockWhere` predicate.
 
