@@ -4,6 +4,7 @@ A Dart library that parses and rolls dice notation such as `2d6+4`. `README.md` 
 
 - The package is not published. Apps depend on a git commit, so a release reaches them only when they change `ref`.
 - CI fails on any analyzer info: run `dart analyze --fatal-infos .`. Tests must pass on both `--platform vm` and `--platform chrome`.
+- Use Conventional Commits. Release Please writes the version, changelog, and tags, so do not edit those by hand.
 - Export only what users need from `lib/mythic_dice_parser.dart`.
 - Results are immutable. Use `IList`, not `List`, in result types.
 - Use `PreRolledDiceRoller` for tests that need exact rolls. It uses values in the order the parser asks for them, and exploding or compounding dice use extra values.
@@ -16,3 +17,5 @@ A Dart library that parses and rolls dice notation such as `2d6+4`. `README.md` 
 - `CommaOp` decides at run time whether its dice belong to labeled groups. The check must look at both `.results` and `.discarded`, or a group whose dice were all dropped loses its label.
 - Tags side by side (`@a=1 @b=2`) make one `TagOp`. A tag on the enclosing parentheses makes a second one, and the two are merged.
 - Named dice must stay lowercase in the parser. `dF` is tried first, so a name starting with a capital F would be read as fudge dice.
+- An operator that reads dice one by one (keep, drop, clamp, reroll, explode, count) must pass its left operand through `foldSubtractions` in `parser.dart`.
+- Registered die types are shared across all tests. Clear them with `addTearDown(DiceExpression.clearDieTypes)`.
