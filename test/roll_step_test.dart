@@ -282,6 +282,22 @@ void main() {
       expect(await node([drop, keep, keep]), ('(3d6) (choice)', OpType.drop));
     });
 
+    test('the tags of the whole roll stay through steps and pushes', () async {
+      final rolled = await roll('5d6#s6 @push=2 @keep=3', [6, 2, 3, 1, 4]);
+
+      final chosen = await act(rolled, at({1}, drop));
+      final pushed = await reroll(
+        chosen,
+        roller: PreRolledDiceRoller([1, 2, 3]),
+      );
+      final last = await act(pushed, at({1}, drop));
+
+      for (final summary in [chosen, pushed, last]) {
+        expect(summary.detailedResults.tags, {'push': '2', 'keep': '3'});
+        expect(summary.pushLimit, 2);
+      }
+    });
+
     test('a group whose dice are all dropped keeps its label', () async {
       final rolled = await roll('"A": 1d6 @color=red, "B": 1d6', [2, 5]);
 

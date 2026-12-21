@@ -115,6 +115,7 @@ Future<RollSummary> runStep(
       results: results,
       discarded: discarded,
       left: summary.detailedResults,
+      tags: summary.detailedResults.tags,
     ),
     pushCount: summary.pushCount + (push ? 1 : 0),
   );

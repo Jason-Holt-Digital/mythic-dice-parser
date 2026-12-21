@@ -646,7 +646,7 @@ Many games let the player decide what happens to each die once it has landed. `a
   `#cs` and `#cf` and under the same `@lock` rule. It is subtracted when that die is.
 * The earlier summary does not change. To undo a step, go back to it.
 * The library does not enforce the rules of a game. A tag such as `@keep=3` reaches the app in
-  `detailedResults.tags`, and the app decides whether the player may confirm.
+  `detailedResults.tags`, also after a step or a push, and the app decides whether the player may confirm.
 
 [Push](#push--re-roll) is a preset of this step for games that lock some dice and re-roll the rest.
 
