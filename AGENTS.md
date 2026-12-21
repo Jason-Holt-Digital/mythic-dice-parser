@@ -1,8 +1,18 @@
+# Mythic dice parser
 
-## Coding principles
+A Dart library that parses and rolls dice notation such as `2d6+4`. `README.md` lists the notation, setup, and check commands. `doc/architecture-spec.md` explains why the design is the way it is.
 
-- Validate unknown values once at the boundary that owns them. Pass typed values inward instead of repeating `typeof value === "object"` and property-existence checks. Do not defensively revalidate values already guaranteed by a schema, constructor, or internal type.
-- Do not extract single-use helpers preemptively. Inline the logic at the call site unless the helper is reused, hides a genuinely complex boundary, or has a clear independent name that improves the caller.
-- Before adding complexity for a speculative or vanishingly unlikely race or security edge case, explain the concrete failure mode, likelihood, and complexity cost to the user and get their buy-in. Do not silently expand scope for theoretical robustness.
-- Test actual implementation, do not duplicate logic into tests
-- Add comments for non-obvious constraints and surprising behavior, not for obvious assignments or control flow.
+- The package is not published. Apps depend on a git commit, so a release reaches them only when they change `ref`.
+- CI fails on any analyzer info: run `dart analyze --fatal-infos .`. Tests must pass on both `--platform vm` and `--platform chrome`.
+- Export only what users need from `lib/mythic_dice_parser.dart`.
+- Results are immutable. Use `IList`, not `List`, in result types.
+- Use `PreRolledDiceRoller` for tests that need exact rolls. It uses values in the order the parser asks for them, and exploding or compounding dice use extra values.
+
+## Traps
+
+- A push (`push.dart`) re-rolls dice and scores each new die by the rules stored on the die it replaces. It does not run keep, drop, clamp, explode, or sort again.
+- `RolledDie.from`, `scoreRules`, and `pushLock` are left out of `toJson()` on purpose. A die rebuilt from JSON has no scoring rules, so a later push leaves its new dice unscored.
+- Do not add `scoreRules` or `pushLock` to `RolledDie.props`, or computed totals and counts to `GroupResult.props`.
+- `CommaOp` decides at run time whether its dice belong to labeled groups. The check must look at both `.results` and `.discarded`, or a group whose dice were all dropped loses its label.
+- Tags side by side (`@a=1 @b=2`) make one `TagOp`. A tag on the enclosing parentheses makes a second one, and the two are merged.
+- Named dice must stay lowercase in the parser. `dF` is tried first, so a name starting with a capital F would be read as fudge dice.
