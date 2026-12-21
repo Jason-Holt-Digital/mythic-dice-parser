@@ -56,8 +56,9 @@ Iterable<({NamedDie die, bool labeled})> checkNamedDice(
       return const [];
     case CountOp(:final name, :final left, :final right, :final countType):
       if (countType != CountType.count) return numbered(left, name);
-      // Without a target, `#` counts the dice whatever they show.
-      if (right case SimpleValue(value: '')) {
+      // Without a target, `#` counts the dice whatever they show. A `#>`
+      // without one fails when it is rolled.
+      if (right case SimpleValue(value: '') when name == '#') {
         checkNamedDice(left);
       } else {
         numbered(left, name);

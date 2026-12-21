@@ -895,8 +895,15 @@ To rebuild a die, start from its face and add the flags:
     ),
     result: json['result'] as int? ?? 0, // toJson() leaves out a 0
     groupLabel: json['groupLabel'] as String?,
+    success: json['success'] as bool?,
+    locked: json['locked'] as bool?,
+    subtracted: json['subtracted'] as bool?,
   );
 ```
+
+Restore the other flags your app shows in the same way. A push keeps `locked` dice, and by default those with
+`success` or `critSuccess`. It subtracts the new die when the old one was `subtracted`. The `scoreRules` and
+`pushLock` of a die are not in `toJson()`.
 
 ## Moving from the registry
 
