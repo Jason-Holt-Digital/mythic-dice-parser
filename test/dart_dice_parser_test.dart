@@ -598,8 +598,7 @@ void main() {
       );
     });
     test('uses the typed count failure for every dice form', () async {
-      DiceExpression.registerDieType('fate', [-1, -1, 0, 0, 1, 1]);
-      addTearDown(DiceExpression.clearDieTypes);
+      final fate = NamedDie.numbers('fate', const [-1, -1, 0, 0, 1, 1]);
 
       for (final expression in [
         '1001dF',
@@ -611,7 +610,7 @@ void main() {
         '1001d6',
       ]) {
         await expectLater(
-          DiceExpression.create(expression).roll(),
+          DiceExpression.create(expression, dice: [fate]).roll(),
           throwsA(isA<DiceCountLimitExceededFormatException>()),
           reason: expression,
         );
@@ -1418,98 +1417,80 @@ void main() {
   });
 
   group('named die types', () {
-    setUp(() {
-      DiceExpression.registerDieType('fate', [-1, -1, 0, 0, 1, 1]);
-    });
-
-    tearDown(DiceExpression.clearDieTypes);
+    final fate = NamedDie.numbers('fate', const [-1, -1, 0, 0, 1, 1]);
 
     test('named die can be rolled', () async {
       final dice = DiceExpression.create(
         '4dfate',
-        roller: PreRolledDiceRoller([0, 1, -1, 0]),
+        roller: PreRolledDiceRoller([3, 5, 1, 4]),
+        dice: [fate],
       );
       final summary = await dice.roll();
+      expect(summary.results.map((d) => d.result), [0, 1, -1, 0]);
       expect(summary.total, equals(0));
       expect(summary.results.length, equals(4));
     });
 
     test('rejects a negative named dice count before rolling values', () async {
       await expectLater(
-        DiceExpression.create('(0-1)dfate').roll(),
+        DiceExpression.create('(0-1)dfate', dice: [fate]).roll(),
         throwsFormatException,
       );
     });
 
     test('rejects a named dice count above the parser maximum', () async {
       await expectLater(
-        DiceExpression.create('1001dfate').roll(),
+        DiceExpression.create('1001dfate', dice: [fate]).roll(),
         throwsFormatException,
       );
     });
 
-    test('registerDieType rejects empty name', () {
+    test('NamedDie rejects empty name', () {
+      expect(() => NamedDie.numbers('', const [1, 2]), throwsArgumentError);
+    });
+
+    test('NamedDie rejects non-letter names', () {
+      expect(() => NamedDie.numbers('d20', const [1, 2]), throwsArgumentError);
       expect(
-        () => DiceExpression.registerDieType('', [1, 2]),
+        () => NamedDie.numbers('my_die', const [1, 2]),
         throwsArgumentError,
       );
     });
 
-    test('registerDieType rejects non-letter names', () {
-      expect(
-        () => DiceExpression.registerDieType('d20', [1, 2]),
-        throwsArgumentError,
-      );
-      expect(
-        () => DiceExpression.registerDieType('my_die', [1, 2]),
-        throwsArgumentError,
-      );
+    test('NamedDie rejects reserved name f', () {
+      expect(() => NamedDie.numbers('f', const [1, 2]), throwsArgumentError);
+      expect(() => NamedDie.numbers('F', const [1, 2]), throwsArgumentError);
     });
 
-    test('registerDieType rejects reserved name f', () {
-      expect(
-        () => DiceExpression.registerDieType('f', [1, 2]),
-        throwsArgumentError,
-      );
-      expect(
-        () => DiceExpression.registerDieType('F', [1, 2]),
-        throwsArgumentError,
-      );
-    });
-
-    test('registerDieType rejects empty faces', () {
-      expect(
-        () => DiceExpression.registerDieType('test', []),
-        throwsArgumentError,
-      );
+    test('NamedDie rejects empty faces', () {
+      expect(() => NamedDie.numbers('test', const []), throwsArgumentError);
     });
 
     test('named dice require lowercase to avoid shadowing dF/D66', () async {
       // Named dice use lowercase().plus() in the parser to avoid
       // conflicting with built-in string('dF') and string('D66'),
       // which are tried first in the same precedence group.
-      DiceExpression.registerDieType('fire', [1, 2, 3, 4, 5, 6]);
-      try {
-        // Lowercase works
-        final dice = DiceExpression.create(
-          '2dfire',
-          roller: PreRolledDiceRoller([3, 5]),
-        );
-        final summary = await dice.roll();
-        expect(summary.total, equals(8));
+      final fire = NamedDie.numbers('fire', const [1, 2, 3, 4, 5, 6]);
 
-        // Uppercase is rejected — parser doesn't match uppercase names,
-        // preventing string('dF') from shadowing names starting with F.
-        expect(
-          () => DiceExpression.create(
-            '2dFire',
-            roller: PreRolledDiceRoller([3, 5]),
-          ),
-          throwsFormatException,
-        );
-      } finally {
-        DiceExpression.unregisterDieType('fire');
-      }
+      // Lowercase works
+      final dice = DiceExpression.create(
+        '2dfire',
+        roller: PreRolledDiceRoller([3, 5]),
+        dice: [fire],
+      );
+      final summary = await dice.roll();
+      expect(summary.total, equals(8));
+
+      // Uppercase is rejected — parser doesn't match uppercase names,
+      // preventing string('dF') from shadowing names starting with F.
+      expect(
+        () => DiceExpression.create(
+          '2dFire',
+          roller: PreRolledDiceRoller([3, 5]),
+          dice: [fire],
+        ),
+        throwsFormatException,
+      );
     });
   });
 

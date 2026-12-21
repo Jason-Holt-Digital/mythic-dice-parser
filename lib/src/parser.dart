@@ -1,9 +1,9 @@
-import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:mythic_dice_parser/src/ast_core.dart';
 import 'package:mythic_dice_parser/src/ast_dice.dart';
 import 'package:mythic_dice_parser/src/ast_ops.dart';
 import 'package:mythic_dice_parser/src/dice_expression.dart';
 import 'package:mythic_dice_parser/src/dice_roller.dart';
+import 'package:mythic_dice_parser/src/named_die.dart';
 import 'package:mythic_dice_parser/src/push_lock.dart';
 import 'package:petitparser/petitparser.dart';
 
@@ -50,8 +50,12 @@ bool _isValidTag(String key, String value) => switch (key) {
   _ => true,
 };
 
-/// Builds the PetitParser grammar for dice expressions.
-Parser<DiceExpression> parserBuilder(DiceResultRoller roller) {
+/// Builds the PetitParser grammar for dice expressions that can roll the
+/// named [dice].
+Parser<DiceExpression> parserBuilder(
+  DiceResultRoller roller,
+  Map<String, NamedDie> dice,
+) {
   final builder = ExpressionBuilder<DiceExpression>()
     // numbers
     ..primitive(
@@ -105,18 +109,24 @@ Parser<DiceExpression> parserBuilder(DiceResultRoller roller) {
       ),
     )
     ..postfix(
-      seq2(char('d').trim(), lowercase().plus().flatten().trim()).where((v) {
-        // Only match lowercase names to avoid shadowing built-in dF/D66.
-        // string('dF') is tried first in this group; if the named die
-        // parser also matched uppercase, 'dFire' would be grabbed by
-        // string('dF') before we get a chance, causing a parse error.
-        // Names are stored lowercase in the registry anyway.
-        final name = v.$2;
-        return name != 'f' && DiceExpression.getDieType(name) != null;
-      }),
+      // Only lowercase names, because string('dF') is tried first and would
+      // take the start of a name such as 'Fire'. A word of only ds is not a
+      // name: `2dd%` is `2d(1d%)`.
+      seq2(
+        char('d').trim(),
+        lowercase().plus().flatten().token().trim(),
+      ).where((v) => v.$2.value.contains(RegExp('[^d]'))),
       (a, op) {
-        final faces = DiceExpression.getDieType(op.$2)!;
-        return NamedDice(op.toString(), a, roller, op.$2, IList(faces));
+        final name = op.$2;
+        final die = dice[name.value];
+        if (die == null) {
+          throw FormatException(
+            "No die is named '${name.value}'",
+            name.buffer,
+            name.start,
+          );
+        }
+        return NamedDice(op.toString(), a, roller, die);
       },
     );
   builder.group().left(

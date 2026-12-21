@@ -1,6 +1,8 @@
 import 'package:logging/logging.dart';
 import 'package:mythic_dice_parser/src/dice_roller.dart';
 import 'package:mythic_dice_parser/src/enums.dart';
+import 'package:mythic_dice_parser/src/named_dice_check.dart';
+import 'package:mythic_dice_parser/src/named_die.dart';
 import 'package:mythic_dice_parser/src/parser.dart';
 import 'package:mythic_dice_parser/src/roll_result.dart';
 import 'package:mythic_dice_parser/src/roll_summary.dart';
@@ -65,57 +67,37 @@ abstract class DiceExpression {
     exprLogger.fine(() => '$rollResult');
   }
 
-  /// Registry of custom die types. Maps name -> face values.
-  /// Populated by client at startup via [registerDieType].
-  static final Map<String, List<int>> _dieTypeRegistry = {};
-
-  /// Register a named die type for use in expressions.
-  ///
-  /// After registration, expressions can reference the die by name.
-  /// Names are stored and matched in **lowercase only** — this avoids
-  /// parser conflicts with built-in `dF` (fudge) and `D66` notation.
-  /// Always use lowercase in expressions: `4dfate`, not `4dFate`.
-  ///
-  /// ```dart
-  /// DiceExpression.registerDieType('fate', [-1, -1, 0, 0, 1, 1]);
-  /// final expr = DiceExpression.create('4dfate');
-  /// ```
-  static void registerDieType(String name, List<int> faces) {
-    if (faces.isEmpty) {
-      throw ArgumentError('Die type faces must be non-empty');
-    }
-    if (name.isEmpty || !RegExp(r'^[a-zA-Z]+$').hasMatch(name)) {
-      throw ArgumentError(
-        'Die type name must be non-empty and contain only letters',
-      );
-    }
-    final lower = name.toLowerCase();
-    if (lower == 'f') {
-      throw ArgumentError("Die type name 'f' is reserved for fudge dice");
-    }
-    _dieTypeRegistry[lower] = List.unmodifiable(faces);
-  }
-
-  /// Unregister a named die type.
-  static void unregisterDieType(String name) {
-    _dieTypeRegistry.remove(name.toLowerCase());
-  }
-
-  /// Clear all registered die types.
-  static void clearDieTypes() {
-    _dieTypeRegistry.clear();
-  }
-
-  /// Look up a registered die type. Returns null if not found.
-  /// Used internally by the parser.
-  static List<int>? getDieType(String name) =>
-      _dieTypeRegistry[name.toLowerCase()];
-
   /// Parse the given input into a DiceExpression
   ///
-  /// Throws [FormatException] if invalid
-  static DiceExpression create(String input, {DiceRoller? roller}) {
-    final builder = parserBuilder(DiceResultRoller(roller));
+  /// [dice] are the dice the formula can roll by name:
+  ///
+  /// ```dart
+  /// DiceExpression.create(
+  ///   '4dfate',
+  ///   dice: [NamedDie.numbers('fate', [-1, -1, 0, 0, 1, 1])],
+  /// );
+  /// ```
+  ///
+  /// The formula takes the whole word after `d` as the name, so a die `ring`
+  /// and a die `ringtwo` do not get in each other's way, and an operator that
+  /// starts with a letter needs a space: `4dfate kh`.
+  ///
+  /// Throws [FormatException] if invalid, also when no die has a name the
+  /// formula uses, or when an operator cannot work with the faces of a die.
+  /// Throws [ArgumentError] when two [dice] have the same name.
+  static DiceExpression create(
+    String input, {
+    DiceRoller? roller,
+    Iterable<NamedDie> dice = const [],
+  }) {
+    final diceByName = <String, NamedDie>{};
+    for (final die in dice) {
+      if (diceByName.containsKey(die.name)) {
+        throw ArgumentError.value(die.name, 'dice', 'Two dice have the name');
+      }
+      diceByName[die.name] = die;
+    }
+    final builder = parserBuilder(DiceResultRoller(roller), diceByName);
     final result = builder.parse(input);
     if (result is Failure) {
       throw FormatException(
@@ -124,6 +106,7 @@ abstract class DiceExpression {
         result.position,
       );
     }
+    checkNamedDice(result.value);
     return result.value;
   }
 

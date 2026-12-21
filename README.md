@@ -189,11 +189,10 @@ void main() {
   * `@lock=s` keeps successes and critical successes (the default), `@lock=sf` also keeps failures and critical failures, `@lock=f` keeps only failures and critical failures, `@lock=none` re-rolls every die
   * Any other value of `@push` or `@lock` is a `FormatException`
 
-* named die types (custom dice registration)
-  * `DiceExpression.registerDieType('fate', [-1, -1, 0, 0, 1, 1])` -- register a custom die
-  * `4dfate` -- roll 4 of the registered "fate" dice
-  * Names must contain only letters (no digits/spaces) and cannot be `f` or `F` (reserved for fudge dice)
-  * **Names must be lowercase in expressions** -- `4dfate`, not `4dFate`. This avoids parser conflicts with built-in `dF` (fudge) and `D66` notation.
+* named dice (custom faces with numbers, symbols or both, see [Custom dice](#custom-dice))
+  * `4dfate` -- roll 4 of the die named "fate", which the app passes in: `DiceExpression.create('4dfate', dice: [fate])`
+  * The whole word after `d` is the name. Put a space before an operator that starts with a letter: `4dfate kh`
+  * **Names are lowercase letters** -- `4dfate`, not `4dFate`. This avoids conflicts with the built-in `dF` (fudge) and `D66` notation. `f` is reserved for fudge dice.
 
 * arithmetic operations
   * parenthesis to force a certain order of operations
@@ -278,7 +277,7 @@ engines that settle asynchronously, Bluetooth dice, or a "what did you roll?" UI
         return [3, 5, 2, 6];
       },
       rollValsCallback: <T>(int ndice, List<T> vals, {required DieType dieType}) async {
-        // For custom-faced dice (fudge, named types, etc.)
+        // For fudge dice and inline faces such as 1d[2,3,5,7]
         return vals.take(ndice).toList();
       },
     ),
@@ -329,7 +328,8 @@ The parser checks what every roller returns, including `CallbackDiceRoller` and 
 step or push throws a `RangeError` when:
 
 * there is not one value for each die, such as two values for `3d6`;
-* a value is not a face of the die, such as 7 for a d6 or 4 for `d[2,3,5,7]`.
+* a value is not a face of the die, such as 7 for a d6 or 4 for `d[2,3,5,7]`. For a [custom die](#physical-custom-dice)
+  the value is the position of a face.
 
 # CLI Usage
 
@@ -814,19 +814,108 @@ A `lockWhere` replaces them. `RollSummary.pushLimit` is `null` without a `@push`
 `RolledDie.pushLock` holds each die's `@lock` rule and, like `scoreRules`, is not part of
 die equality or `toJson()`.
 
-# Named Die Types
+# Custom dice
 
-Register custom dice for your game system:
+A `NamedDie` has the faces you give it. A face can show a number, symbols, both, or nothing. Pass the dice
+in with each roll:
 
 ```dart
-// Register once (static, shared across all DiceExpression instances)
-DiceExpression.registerDieType('fate', [-1, -1, 0, 0, 1, 1]);
-DiceExpression.registerDieType('coin', [0, 1]);
+final ring = NamedDie('ring', [
+  DieFace(), // blank
+  DieFace(symbols: ['opportunity', 'strife']),
+  DieFace(symbols: ['opportunity']),
+  DieFace(symbols: ['success', 'strife']),
+  DieFace(symbols: ['success']),
+  DieFace(symbols: ['explosive', 'strife']),
+]);
+final fate = NamedDie.numbers('fate', [-1, -1, 0, 0, 1, 1]); // numbers only
 
-// Use in expressions
-final roll = await DiceExpression.create('4dfate').roll();
-final flip = await DiceExpression.create('1dcoin').roll();
+final roll = await DiceExpression.create(
+  '"Ring": 3dring, "Luck": 1dfate + 2',
+  dice: [ring, fate],
+).roll();
+
+roll.symbolCounts; // such as {success: 2, strife: 1}
+roll.groups?['Ring']?.symbolCounts['success'] ?? 0;
+roll.results.first.face?.symbols; // the pictures to draw for this die
 ```
+
+* A symbol is a string of your choice, which your app maps to a picture. A face can list the same symbol twice.
+* `symbolCounts` counts the kept dice. Discarded dice do not count.
+* The library does not cancel symbols or decide what a success is. `#s` and `successCount` score numbers and
+  have nothing to do with a symbol called `success`.
+* `result` is 0 for a face without a number. `die.face?.number` is `null` then, and 0 for a face that shows 0.
+* `die.namedDie` is the definition, and `die.position` the face it landed on, counted from 1.
+* A die needs at least two faces. Two dice with the same name in one call are an `ArgumentError`.
+
+[Steps](#choosing-dice-after-a-roll) and [pushes](#push--re-roll) work on custom dice. A symbol is not a success
+to the `@lock` tags, so pass `lockWhere` to `reroll()` to keep the dice that show one.
+
+## Operators and custom dice
+
+`DiceExpression.create` throws a `FormatException` that names the operator and the die when they do not fit:
+
+* Keep, drop, sort, clamp, re-roll, explode, scoring, `#` with a target and `-` need a number on every face.
+* `*`, the right side of `-`, `!!`, `{}` and a comma without labels subtract dice or add them up to one number. They
+  refuse a die with symbols, because the symbols would be lost. Join pools with `+`, or give them labels.
+* `3dring#` works on any die and gives the number of dice.
+
+## Physical custom dice
+
+A roller gives the **position** of the face that landed, from 1 to the number of faces, and not the number on
+the face. That is also true for a die with only numbers.
+
+```dart
+  // Typed in up front: the player's three ring dice show faces 6, 2 and 5
+  PreRolledDiceRoller([6, 2, 5]);
+
+  // Asked for on demand: show the player the die and its faces
+  CallbackDiceRoller(
+    rollCallback: askForNumbers,
+    rollValsCallback: askForValues,
+    rollFacesCallback: (ndice, die) => askForFaces(ndice, die.name, die.faces),
+  );
+```
+
+Without `rollFacesCallback`, `rollCallback` is asked for a plain die with as many sides, `3d6` for three ring dice.
+The same goes for a roller you wrote yourself: override `rollFaces()` to show the die. Before a step,
+`diceToRoll()` lists the dice to pick up, and each one has its `namedDie`.
+
+## Saving custom dice
+
+`toJson()` writes the full definition and the position of every custom die, so a saved roll still works after you
+change or delete the die. An app that saves its own fields must save `namedDie.toJson()` and `position` as well.
+To rebuild a die, start from its face and add the flags:
+
+```dart
+  final die = RolledDie.copyWith(
+    RolledDie.named(
+      die: NamedDie.fromJson(json['namedDie'] as Map<String, dynamic>),
+      position: json['position'] as int,
+    ),
+    result: json['result'] as int? ?? 0, // toJson() leaves out a 0
+    groupLabel: json['groupLabel'] as String?,
+  );
+```
+
+## Moving from the registry
+
+`DiceExpression.registerDieType`, `unregisterDieType`, `clearDieTypes` and `getDieType` are gone. Pass the dice to
+each roll:
+
+```dart
+// Before
+DiceExpression.registerDieType('fate', [-1, -1, 0, 0, 1, 1]);
+await DiceExpression.create('4dfate').roll();
+
+// After
+final fate = NamedDie.numbers('fate', [-1, -1, 0, 0, 1, 1]);
+await DiceExpression.create('4dfate', dice: [fate]).roll();
+```
+
+* A name must be lowercase. The registry changed `Fate` to `fate`.
+* A roller gets `rollFaces()` instead of `rollVals()`, and answers with a position instead of a value.
+* A die needs two faces. The registry took one.
 
 # Features and bugs
 

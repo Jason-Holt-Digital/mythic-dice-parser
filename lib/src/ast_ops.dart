@@ -353,7 +353,12 @@ class RerollDice extends BinaryDice {
         } while (shouldReroll(rerolled) && rerollCount < limit);
         discarded.add(RolledDie.copyWith(v, discarded: true, rerolled: true));
         results.add(
-          RolledDie.copyWith(v, result: rerolled.result, reroll: true),
+          RolledDie.copyWith(
+            v,
+            result: rerolled.result,
+            position: rerolled.position,
+            reroll: true,
+          ),
         );
       } else {
         results.add(v);

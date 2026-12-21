@@ -18,4 +18,5 @@ A Dart library that parses and rolls dice notation such as `2d6+4`. `README.md` 
 - Tags side by side (`@a=1 @b=2`) make one `TagOp`. A tag on the enclosing parentheses makes a second one, and the two are merged.
 - Named dice must stay lowercase in the parser. `dF` is tried first, so a name starting with a capital F would be read as fudge dice.
 - An operator that reads dice one by one (keep, drop, clamp, reroll, explode, count) must pass its left operand through `foldSubtractions` in `parser.dart`.
-- Registered die types are shared across all tests. Clear them with `addTearDown(DiceExpression.clearDieTypes)`.
+- A new operator must be added to `checkNamedDice` in `named_dice_check.dart`, or it will silently accept dice whose faces have no number or whose symbols it loses.
+- A roller answers for a `NamedDie` with the position of a face, not the number on it, also when the die has only numbers. `PreRolledDiceRoller([1])` gives a die with the faces -1, -1, 0, 0, 1, 1 a -1.

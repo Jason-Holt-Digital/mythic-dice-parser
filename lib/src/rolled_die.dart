@@ -5,6 +5,7 @@ import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:mythic_dice_parser/src/dice_roller.dart';
 import 'package:mythic_dice_parser/src/die_score_rule.dart';
 import 'package:mythic_dice_parser/src/enums.dart';
+import 'package:mythic_dice_parser/src/named_die.dart';
 import 'package:mythic_dice_parser/src/push_lock.dart';
 
 /// representation of a single dice roll result.
@@ -37,7 +38,10 @@ class RolledDie extends Equatable implements Comparable<RolledDie> {
     this.scoreRules = const IList.empty(),
     this.pushLock,
     this.subtracted = false,
-  }) : potentialValues = IList(potentialValues) {
+    this.namedDie,
+    this.position,
+  }) : potentialValues = IList(potentialValues),
+       face = namedDie?.faceAt(position ?? 0) {
     if (dieType.requirePotentialValues && potentialValues.isEmpty) {
       throw ArgumentError(
         'Invalid die -- ${dieType.name} must have a potentialValues field',
@@ -107,6 +111,20 @@ class RolledDie extends Equatable implements Comparable<RolledDie> {
     Iterable<RolledDie>? from = const IList.empty(),
   }) => RolledDie(result: result, dieType: DieType.d66, from: IList(from));
 
+  /// Creates the result of [die] landing on the face at [position], counted
+  /// from 1. Use it to rebuild a saved die, then [RolledDie.copyWith] for its
+  /// flags.
+  ///
+  /// [result] is the number on the face, or 0 when the face has none.
+  factory named({required NamedDie die, required int position}) => RolledDie(
+    result: die.faceAt(position).number ?? 0,
+    nsides: die.faces.length,
+    dieType: DieType.nvals,
+    potentialValues: die.faces.map((face) => face.number ?? 0),
+    namedDie: die,
+    position: position,
+  );
+
   /// Creates a copy of [other] with overridden fields.
   factory copyWith(
     RolledDie other, {
@@ -133,6 +151,7 @@ class RolledDie extends Equatable implements Comparable<RolledDie> {
     Iterable<DieScoreRule>? scoreRules,
     PushLock? pushLock,
     bool? subtracted,
+    int? position,
   }) => RolledDie(
     potentialValues: other.potentialValues,
     nsides: other.nsides,
@@ -160,6 +179,8 @@ class RolledDie extends Equatable implements Comparable<RolledDie> {
     scoreRules: IList.orNull(scoreRules) ?? other.scoreRules,
     pushLock: pushLock ?? other.pushLock,
     subtracted: subtracted ?? other.subtracted,
+    namedDie: other.namedDie,
+    position: position ?? other.position,
   );
 
   /// Creates a discarded copy of [other].
@@ -197,7 +218,8 @@ class RolledDie extends Equatable implements Comparable<RolledDie> {
   /// The die faces (potential values).
   ///
   /// Empty for polyhedral rolls — values of a polyhedral
-  /// die will be in the range of [1, nsides].
+  /// die will be in the range of [1, nsides]. A face of a [namedDie] without
+  /// a number is 0 here.
   final IList<int> potentialValues;
 
   /// true if the result has been discarded
@@ -285,6 +307,21 @@ class RolledDie extends Equatable implements Comparable<RolledDie> {
   /// subtracts that.
   final bool subtracted;
 
+  /// The definition of the die when the app passed it to
+  /// `DiceExpression.create`, otherwise `null`.
+  final NamedDie? namedDie;
+
+  /// The position in [NamedDie.faces] the die landed on, counted from 1, or
+  /// `null` for a die without a [namedDie].
+  final int? position;
+
+  /// The face the die landed on, or `null` for a die without a [namedDie].
+  ///
+  /// [result] is 0 both for a face that shows 0 and for a face without a
+  /// number. [DieFace.number] tells them apart. A clamp or a compounded roll
+  /// changes [result] and not the face.
+  final DieFace? face;
+
   int get _face => subtracted ? -result : result;
 
   /// Whether this die rolled its maximum possible value.
@@ -320,6 +357,8 @@ class RolledDie extends Equatable implements Comparable<RolledDie> {
     groupLabel,
     locked,
     subtracted,
+    namedDie,
+    position,
   ];
 
   /// Serializes this die to a JSON-compatible map.
@@ -348,6 +387,8 @@ class RolledDie extends Equatable implements Comparable<RolledDie> {
         'groupLabel': groupLabel,
         'locked': locked,
         'subtracted': subtracted,
+        'namedDie': namedDie?.toJson(),
+        'position': position,
       }..removeWhere(
         (k, v) =>
             v == null ||
@@ -369,7 +410,7 @@ class RolledDie extends Equatable implements Comparable<RolledDie> {
       case DieType.singleVal:
         return 'val';
       case DieType.nvals:
-        return 'd?';
+        return 'd${namedDie?.name ?? '?'}';
     }
   }
 
@@ -433,8 +474,12 @@ class RolledDie extends Equatable implements Comparable<RolledDie> {
 
   @override
   String toString() {
+    final shown = [
+      if (face == null || face?.number != null) result,
+      ...?face?.symbols,
+    ];
     final buffer = StringBuffer()
-      ..write(result)
+      ..writeAll(shown, ' ')
       ..write('(')
       ..write(getDieGlyph())
       ..write(getDieStateGlyphs())
