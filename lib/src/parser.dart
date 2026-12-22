@@ -215,23 +215,28 @@ Parser<DiceExpression> parserBuilder(
   // count >=, <=, <, >, =, and #s, #cs, #f, #cf: (critical) successes and
   // failures. The target is only the number right after the operator, so
   // `2d6#s6 - 2d6#s6` subtracts two scored pools. A number that starts dice
-  // (`-2d6`) is not a target.
-  builder.group()
-    ..postfix(
+  // (`-2d6`) is not a target. Without a comparison, a plus is not part of the
+  // target: `4d6#s+6` adds 6 to the total, and `4d6#s>=+6` counts the 6s.
+  Parser<(String, String?)> count(Parser<void> comparison, String signs) =>
       seq2(
         (char('#') &
                 char('c').optional() &
                 pattern('sf').optional() &
-                pattern('<>').optional() &
-                char('=').optional())
+                comparison)
             .flatten()
             .trim(),
-        (pattern('+-').optional() & digit().plus())
+        (pattern(signs).optional() & digit().plus())
             .flatten()
             .trim()
             .skip(after: pattern('dD').not())
             .optional(),
-      ),
+      );
+  builder.group()
+    ..postfix(
+      [
+        count(pattern('<>') & char('=').optional() | char('='), '+-'),
+        count(epsilon(), '-'),
+      ].toChoiceParser(),
       (a, op) => CountOp(
         op.$1.toLowerCase(),
         foldSubtractions(a),

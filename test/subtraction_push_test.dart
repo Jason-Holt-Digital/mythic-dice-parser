@@ -122,12 +122,57 @@ void main() {
       expect(summary.successCount, 1);
     });
 
-    test('a target keeps a sign written before its number', () async {
+    test('a target after a comparison keeps its sign', () async {
       final scored = await roll('2d6#s>=+5', [6, 5]);
-      final counted = await roll('4d6#+1', [6, 5, 2, 1]);
+      final added = await roll('4d6#>=+5+2', [6, 5, 2, 1]);
+      final negative = await roll('4d[-1,-2,3]#>=-1', [-1, -2, 3, 3]);
 
       expect((scored.total, scored.successCount), (11, 2));
-      expect(counted.total, 1);
+      expect(added.total, 4);
+      expect(negative.total, 3);
+    });
+
+    test('a plus after a count without a comparison adds to the total, a '
+        'minus is part of the target, as in 8.3.0', () async {
+      // The formula, its rolls, the total, and the success, failure, critical
+      // success and critical failure counts.
+      for (final (formula, rolls, total, s, f, cs, cf) in [
+        ('6d6 #cs #cf+3', [1, 6, 4, 5, 2, 4], 25, 0, 0, 1, 1),
+        ('6d6 #cs+5 #cf', [1, 6, 4, 5, 2, 4], 27, 0, 0, 1, 0),
+        ('4d6#s+6', [4, 6, 5, 2], 23, 1, 0, 0, 0),
+        ('4d6 #s +6', [4, 6, 5, 2], 23, 1, 0, 0, 0),
+        ('4d6#s + 6', [4, 6, 5, 2], 23, 1, 0, 0, 0),
+        ('4d6#f+6', [1, 6, 4, 5], 22, 0, 1, 0, 0),
+        ('4d6#+1', [1, 6, 4, 5], 5, 0, 0, 0, 0),
+        ('4d6#+3', [4, 6, 5, 2], 7, 0, 0, 0, 0),
+        ('4d6#s6+2', [4, 6, 5, 2], 19, 1, 0, 0, 0),
+        ('4d6#+6#f1', [1, 6, 4, 5], 10, 0, 0, 0, 0),
+        ('10-4d6#s+6', [1, 6, 4, 5], 0, 0, 0, 0, 0),
+        ('4d[-1,-2,3]#-1', [-1, -2, 3, -1], 2, 0, 0, 0, 0),
+        ('4d[-1,-2,3]#s-1', [-1, -2, 3, -1], -1, 2, 0, 0, 0),
+        ('4d6#s-3', [4, 6, 5, 3], 18, 0, 0, 0, 0),
+        ('4d6#s - 3', [4, 6, 5, 3], 15, 1, 0, 0, 0),
+      ]) {
+        final summary = await roll(formula, rolls);
+        expect(
+          (
+            summary.total,
+            summary.successCount,
+            summary.failureCount,
+            summary.critSuccessCount,
+            summary.critFailureCount,
+          ),
+          (total, s, f, cs, cf),
+          reason: formula,
+        );
+      }
+    });
+
+    test('a bonus after a scored pool stays when the pool is pushed', () async {
+      final summary = await roll('4d6#s+6', [4, 6, 5, 2]);
+      final pushed = await push(summary, [1, 6, 3]);
+
+      expect((pushed.total, pushed.successCount), (22, 2));
     });
 
     test('4d10#>=6+2 adds 2 to the count', () async {

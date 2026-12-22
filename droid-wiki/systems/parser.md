@@ -45,7 +45,7 @@ Arithmetic accepts one optional signed RHS, including whitespace: `2d6 + - 1`, `
 
 ## Count literals and sort in 8.3
 
-Count targets are optional **signed integer literals**, not arbitrary expressions. A potential target immediately followed by `d` or `D` is rejected as a target so it can begin a separate dice operand.
+Count targets are optional **signed integer literals**, not arbitrary expressions. After a comparison the target can start with `+` or `-`. Without a comparison it can start with `-` only, and a `+` adds to the total. A potential target immediately followed by `d` or `D` is rejected as a target so it can begin a separate dice operand.
 
 | Formula | Meaning |
 |---|---|
@@ -54,7 +54,9 @@ Count targets are optional **signed integer literals**, not arbitrary expression
 | `(2d6+1d6)#` | Count all three dice |
 | `2d6#s-2d6#s` | Subtract two independently scored pools |
 | `2d6#s>=+5` | Score faces at least positive five |
-| `4d6#+1` | Count faces equal to positive one |
+| `4d6#+1` | Count all dice, then add one |
+| `4d6#s+6` | Score the sixes, then add six to the total |
+| `4d6#-1` | Count faces equal to negative one |
 
 Count and sort share a postfix tier and can interleave: `2d6s#s6` and `2d6#s6s` are accepted. Scoring may partition matching dice ahead of other dice, so sorting before scoring does not guarantee the final order. A keep after scoring needs parentheses: `(2d20#cf#cs)kh`, not `2d20#cf#cskh`.
 
