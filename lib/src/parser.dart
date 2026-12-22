@@ -157,6 +157,25 @@ Parser<DiceExpression> parserBuilder(
       (a, op, b) =>
           RerollDice(op.toLowerCase(), foldSubtractions(a), b, roller),
     )
+    // Exploding on a symbol. It comes before the number form, which would take
+    // the `!`, and refuses the target that form can have.
+    ..left(
+      seq2(
+        (char('!') & pattern('oO').optional()).flatten().trim(),
+        seq3(
+          char('"'),
+          pattern('^"').star().flatten(),
+          char('"'),
+        ).map((v) => v.$2).trim(),
+      ).skip(after: (_operandStart | string('!!')).not()),
+      (a, op, b) => ExplodingDice(
+        op.$1.toLowerCase(),
+        foldSubtractions(a),
+        b,
+        roller,
+        symbol: op.$2,
+      ),
+    )
     // exploding
     ..left(
       (char('!') &

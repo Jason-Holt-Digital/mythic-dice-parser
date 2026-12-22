@@ -441,16 +441,25 @@ DiceExpression.create('3dring + 2dfate', dice: [ring, fate]);
 |Operator                                                                                   |A face has no number|All faces have numbers, some have symbols|
 |-------------------------------------------------------------------------------------------|--------------------|-----------------------------------------|
 |`+`, labels, tags, `#` without a target                                                    |works               |works                                    |
+|`!"symbol"`, when a die has that symbol                                                    |works               |works                                    |
 |keep, drop, sort, clamp, `r`, `!`, `#>=3`, `#s` and the other scores, left side of `-`     |refused             |works                                    |
 |`*`, right side of `-`, `!!`, `{}`, a number of dice or sides, a target such as `kh(1dring)`|refused             |refused                                  |
 |comma without a label on the die                                                           |refused             |refused                                  |
 
 - The rule looks at the definition and not at the face rolled. A formula that fails on one face in six would be harder to understand than one that never works.
-- The third and fourth rows subtract dice or make one number of them. The symbols would disappear from the counts without an error. A negative symbol count has no meaning either, because symbols do not cancel.
+- The last two rows subtract dice or make one number of them. The symbols would disappear from the counts without an error. A negative symbol count has no meaning either, because symbols do not cancel.
 - `#` answers how many dice there are, so it needs no numbers. The count takes the place of the dice, as it does for number dice, and the roll then has no symbols.
 - The left side of `-` could work, since the subtracted number is a die of its own. It is refused because `2dring - 1` reads as arithmetic on the ring dice. `1d6 - 1 + 2dring` works.
 - A clamp changes `result` and not the face, so the symbols stay.
 - An operator that is added later has to be added to `checkNamedDice()`.
+
+**Exploding on a symbol.** `2dexpertise !"righteous"` is the explode operator with a condition on the face, for games where the extra die is automatic. When the player decides, a step with `DieAction.rollAnother` does it (D7).
+
+- The symbol is in quotes because its id is any string the app chose. Without them, `!opportunity` starts with `!o`. A label stands at the start of an expression and never after an operator such as `!`, so no formula that was valid before has a new meaning.
+- The dice are those of `rollAnother` on every unexploded die with the symbol until none is left. That is why a second operator skips a die that has exploded, and why an extra die gets the group, score rules and `@lock` rule of its die from the same `rollLike()`. A number explosion keeps its older behavior: its extra dice get none of these, and only the first die of a chain is marked `exploded`.
+- A symbol that no die in the operand can show is refused, because a typo would otherwise do nothing without an error.
+- A die that shows the symbol on every face is refused, except with `!o` or a literal count of 0, as in `0dsun`. Any other die ends its chain at some point, and the limit of `!` still applies. A number formula such as `1d6!>=1` is not refused and stops at that limit.
+- The roller is asked for one extra die at a time, and one chain ends before the next begins, as for `!`. Repeated steps roll one extra die for every die first, and then the next round, so dice typed in up front have a different order in the two.
 
 **Names.** `NamedDie` checks its name once, in the constructor, with an `ArgumentError`: lowercase letters a to z, because `dF` and `D66` are tried first, not `f`, and not only `d`s, because `2dd%` is `2d(1d%)`. Two dice with the same name in one call are an `ArgumentError`, because the formula cannot say which one it means. A name that no die has is a `FormatException`, because the formula is wrong and not the dice. The whole word after `d` is the name, so a name can start with another one, and `4dfatekh` asks for a die `fatekh`. Taking the longest known name instead would let a new die change what an old formula means.
 

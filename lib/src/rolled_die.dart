@@ -287,8 +287,8 @@ class RolledDie extends Equatable implements Comparable<RolledDie> {
   /// that looked at this die, innermost first, whether or not it matched.
   ///
   /// A copy of a die (clamped, re-rolled, labeled, ...) keeps its rules; a
-  /// die an operator creates (an explosion, a total) starts with the rules
-  /// of the operators above it only. A push (`reroll()`) scores each
+  /// die an operator creates (an explosion on a number, a total) starts with
+  /// the rules of the operators above it only. A push (`reroll()`) scores each
   /// replacement die with the rules of the die it replaces and passes them
   /// on. Like [from], this is not part of equality or `toJson()`.
   final IList<DieScoreRule> scoreRules;
