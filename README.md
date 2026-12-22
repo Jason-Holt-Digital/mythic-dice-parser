@@ -179,6 +179,7 @@ Future<void> main() async {
     * `4d6 #<=2` -- roll 4d6, count any <= 2
     * `4d6 #=5` -- roll 4d6, count any equal to 5
     * the target is only the number right after the operator: `4d10#>=6+2` counts dice of 6 or more, then adds 2 to the count
+    * without a comparison, `+` adds to the total and `-` belongs to the target: `4d6#+3` adds 3 to the count, `4d6#-1` counts the dice that show -1. Write `4d6# - 1`, with a space after the minus, to subtract from the count
     * a count applies to the dice just before it: `2d6 + 1d6#` counts the 1d6 only. Write `(2d6 + 1d6)#` to count all three
   * successes and failures 
     * A normal count operation `#` discards the rolled dice and changes the result to be the count 
