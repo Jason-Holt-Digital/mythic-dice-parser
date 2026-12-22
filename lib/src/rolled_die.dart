@@ -120,7 +120,7 @@ class RolledDie extends Equatable implements Comparable<RolledDie> {
     result: die.faceAt(position).number ?? 0,
     nsides: die.faces.length,
     dieType: DieType.nvals,
-    potentialValues: die.faces.map((face) => face.number ?? 0),
+    potentialValues: die.faceNumbers,
     namedDie: die,
     position: position,
   );
