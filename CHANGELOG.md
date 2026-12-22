@@ -1,5 +1,12 @@
 # Changelog
 
+## [10.0.1](https://github.com/Jason-Holt-Digital/mythic-dice-parser/compare/v10.0.0...v10.0.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **parser:** add a plus after a plain count to the total, as in 8.3.0 ([#48](https://github.com/Jason-Holt-Digital/mythic-dice-parser/issues/48)) ([9666721](https://github.com/Jason-Holt-Digital/mythic-dice-parser/commit/9666721b91df70e08b8fea189ead6da095bd5534))
+
 ## [10.0.0](https://github.com/Jason-Holt-Digital/mythic-dice-parser/compare/v9.0.0...v10.0.0) (2026-12-22)
 
 
