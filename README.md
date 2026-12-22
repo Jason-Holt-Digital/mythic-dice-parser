@@ -1,14 +1,26 @@
-# dart_dice_parser
-[![Pub Package](https://img.shields.io/pub/v/dart_dice_parser.svg)](https://pub.dartlang.org/packages/dart_dice_parser)
-[![Dart](https://github.com/Adventuresmith/dart-dice-parser/actions/workflows/dart.yml/badge.svg)](https://github.com/Adventuresmith/dart-dice-parser/actions/workflows/dart.yml)
-[![codecov](https://codecov.io/gh/Adventuresmith/dart-dice-parser/branch/main/graph/badge.svg?token=YG5OYN9VY1)](https://codecov.io/gh/Adventuresmith/dart-dice-parser)
+# mythic_dice_parser
+[![Dart](https://github.com/Jason-Holt-Digital/mythic-dice-parser/actions/workflows/dart.yml/badge.svg)](https://github.com/Jason-Holt-Digital/mythic-dice-parser/actions/workflows/dart.yml)
 [![Contributor Covenant](https://img.shields.io/badge/Contributor%20Covenant-2.1-4baaaa.svg)](CODE_OF_CONDUCT.md)
-[![style: lint](https://img.shields.io/badge/style-lint-4BC0F5.svg)](https://pub.dev/packages/lint)
+[![style: very good analysis](https://img.shields.io/badge/style-very_good_analysis-B22C89.svg)](https://pub.dev/packages/very_good_analysis)
 
+A Dart library for parsing and rolling dice notation (`2d6+4`). Supports advantage/disadvantage, counting
+successes/failures, exploding, compounding, labeled pools, pushes, custom dice with symbols, and other variations.
 
+It started as a fork of [dart-dice-parser](https://github.com/Adventuresmith/dart-dice-parser) by Steve Christensen.
 
-A dart library for parsing dice notation (`2d6+4`). Supports advantage/disadvantage, counting success/failures, 
-exploding, compounding, and other variations.
+# Using it in an app
+
+The package is not on pub.dev. Add it to `pubspec.yaml` from git, with a release tag or a commit as `ref`:
+
+```yaml
+dependencies:
+  mythic_dice_parser:
+    git:
+      url: https://github.com/Jason-Holt-Digital/mythic-dice-parser.git
+      ref: <release tag or commit>
+```
+
+A new release reaches the app only when you change `ref`.
 
 # Development setup
 
@@ -52,20 +64,21 @@ CI also runs the tests on Chrome (`dart test --platform chrome`). The VM checks 
 # Example
 
 ```dart
+import 'dart:io';
 
 import 'package:mythic_dice_parser/mythic_dice_parser.dart';
 
-void main() {
+Future<void> main() async {
   // Create a roller for D20 advantage (roll 2d20, keep highest).
   final d20adv = DiceExpression.create('2d20 kh');
 
-  stdout.writeln(d20adv.roll());
-  // outputs:
-  //  ((2d20) kh ) ===> RollSummary(total: 16, results: [16], metadata: {rolled: [4, 16], discarded: [4]})
+  stdout.writeln(await d20adv.roll());
+  // outputs, for example:
+  //  ((2d20) kh ) ===> RollSummary(total: 16, results: [16(d20)], discarded: [4(d20⛔︎)])
 
-  stdout.writeln(d20adv.roll());
-  // outputs:
-  //  ((2d20) kh ) ===> RollSummary(total: 19, results: [19], metadata: {rolled: [13, 19], discarded: [13]})
+  stdout.writeln(await d20adv.roll());
+  // outputs, for example:
+  //  ((2d20) kh ) ===> RollSummary(total: 19, results: [19(d20)], discarded: [13(d20⛔︎)])
 }
 ```
 
@@ -81,7 +94,7 @@ void main() {
     * `2d20k`, `2d20kh` -- keep highest
 * disadvantage
     * `2d20-H` -- drop highest
-    * `2d20-kl` -- keep lowest
+    * `2d20kl` -- keep lowest
 * `(2d10+3d20)-L3` -- roll 2d10 and 3d20, combine the two results lists, and drop lowest 3 results
 * `20d10-<3->8#` -- roll 20 d10, drop any less than 3 or greater than 8 and count the number of remaining dice
 
@@ -94,7 +107,7 @@ void main() {
   * `1d%` -- roll `1` percentile dice (equivalent to `1d100`)
   * `1D66` -- roll `1` D66, aka `1d6*10 + 1d6` 
     * **_NOTE_**: you _must_ use uppercase `D66`, lowercase `d66` will be interpreted as a 66-sided die
-  * `2d[2,3,5,7]`-- roll 2 dice with values `[2,3,5,7]`
+  * `2d[2,3,5,7]` -- roll 2 dice with values `[2,3,5,7]`
   
 * exploding dice
   * `4d6!` -- roll `4` `6`-sided dice, explode if max (`6`) is rolled (re-roll and include in results)
@@ -109,13 +122,16 @@ void main() {
 * compounding dice (Shadowrun, L5R, etc). Similar to exploding, but the additional rolls for each
   dice are added together as a single "roll". The original roll is replaced by the sum of it and any additional rolls.
   * `5d6 !!` -- roll `5` `6`-sided dice, compound
-    * `5d6 !!=5` or `5d6!5` -- compound a roll if equal to 5 
+    * `5d6 !!=5` or `5d6!!5` -- compound a roll if equal to 5 
     * `5d6 !!>=4` - compound if >= 4
     * `5d6 !!<=4` - compound if <= 4
     * `5d6 !!>5` - compound if > 5
     * `5d6 !!<3` - compound if < 3
     * To compound only once, use syntax `!!o` 
       * `5d6 !!o<2`
+* penetrating dice. Similar to compounding, but each additional roll counts for 1 less.
+  * `1d6p` -- roll `1` `6`-sided die, roll again on a 6 and add the new roll minus 1. Rolling 6, 6, 2 gives 6 + 5 + 1 = 12
+  * `1d6p4` -- the same, but the additional rolls are `4`-sided dice
 * re-rolling dice:
   * `4d4 r2` -- roll 4d4, re-roll any result = 2
   * `4d4 r=2` -- roll 4d4, re-roll any result = 2
@@ -147,6 +163,11 @@ void main() {
 * cap/clamp:
   * `4d20 C<5` -- roll 4d20, change any value < 5 to 5
   * `4d20 C>15` -- roll 4d20, change any value > 15 to 15
+* sorting dice:
+  * `4d6 s` -- roll 4d6, lowest first
+  * `4d6 sd` -- roll 4d6, highest first
+* totals:
+  * `{2d6+1}` -- turn the roll into one number. The dice move to `discarded`
 
 * scoring dice rolls:
   * counting:
@@ -163,12 +184,12 @@ void main() {
     * A normal count operation `#` discards the rolled dice and changes the result to be the count 
       * For example, `2d6#<=3` rolls `[3,4]` then counts which results are `<=3` , returning `[1]`
     * But, sometimes you want to be able to count successes/failures without discarding the dice rolls. 
-      In this case, use modifiers `#s`, `#f`, `#cs`, `#cf` to add metadata to the results.
+      In this case, use modifiers `#s`, `#f`, `#cs`, `#cf` to mark the dice. The result counts the marks.
       * `6d6 #f<=2 #s>=5 #cs6 #cf1` -- roll 6d6, count results <= 2 as failures, >= 5 as successes, =6 as critical successes, =1 as critical failures
-        * The above returns a result like: `RollSummary(total: 22, results: [6, 2, 1, 5, 3, 5], metadata: {rolled: [6, 2, 1, 5, 3, 5], score: {successes: [6, 5, 5], failures: [2, 1], critSuccesses: [6], critFailures: [1]}})`
+        * If this rolled `[6,2,1,5,3,5]`, the result has `successCount: 3`, `failureCount: 2`, `critSuccessCount: 1` and `critFailureCount: 1`, and all six dice stay in `results`
     * NOTE: order matters
       * `2d20 kh #cf #cs` -- roll 2d20, keep the highest, count critical successes & failures. If this 
-         rolled `[1,18]`, the `1` is dropped and the result metadata won't record a critical failure.
+         rolled `[1,18]`, the `1` is dropped and the result won't count a critical failure.
          If that's not the behavior you want, move the counts prior to the drop (`(2d20 #cf #cs)kh`).
          A keep or drop right after a count needs the parentheses.
       
@@ -176,13 +197,17 @@ void main() {
   * `"Attack": 2d6, "Damage": 1d8` -- roll two labeled groups; results are separated into `GroupResult` objects accessible via `RollSummary.groups`
   * `"Strength": 4d6kh3, "Dexterity": 4d6kh3` -- labels work with any sub-expression including keep/drop
   * Labels preserve individual dice identity (no totalization). Unlabeled comma expressions (`2d6, 1d8`) totalize each side for backward compatibility.
+  * To show separate results, such as an attack and its damage, label each pool and read the total of each group. `"Attack": 1d20+5, "Damage": 2d6` has one total for `Attack` and one for `Damage`. `RollSummary.total` adds all groups together, so ignore it here.
   * Discarded dice retain their group label, so `GroupResult.discarded` correctly reflects which group they came from.
 
 * tags (client-defined metadata on expressions)
   * `2d6 @type=fire` -- attach a key-value tag to a roll
   * `2d6 @type=fire @source=spell` -- multiple tags on the same expression
   * Tags are stored on `GroupResult.tags` (when used with labels) or on `RollResult.tags`
-  * Tag values cannot contain spaces, commas, or closing parentheses
+  * `(4d6 @type=fire) kh3` -- a tag in parentheses stays with its pool through operators on that pool, such as keep, explode and scoring
+  * `(2d6 @type=fire) + 1d8` -- the sum has no tag, because the tag is for the `2d6` only. To tag the whole sum, write it at the end: `2d6 + 1d8 @type=fire`
+  * `("A": 2d6, "B": 1d8) @type=fire` -- with a comma, a tag for every group needs parentheses. Without them it is for the last group only
+  * Tag names are letters only. Tag values cannot contain spaces, commas, closing parentheses, or closing braces
 
 * push tags (rules for `reroll()`, see [Push rules in the formula](#push-rules-in-the-formula))
   * `5d6#s6 @push=1` -- the roll can be pushed once. `N` must be 1 or more. Without `@push`, pushes are unlimited
@@ -249,8 +274,8 @@ groups, scoring, etc.).
     roller: PreRolledDiceRoller([3, 5, 2, 6, 4]),
   );
   final summary = await dice.roll();
-  // summary.groups['Attack']!.total == 14 (kept 5+3+6, dropped 2)
-  // summary.groups['Damage']!.total == 4
+  // summary.groups?['Attack']?.total == 14 (kept 5+3+6, dropped 2)
+  // summary.groups?['Damage']?.total == 4
 ```
 
 Values are consumed in the order the parser requests rolls. If the expression needs more
@@ -278,8 +303,8 @@ engines that settle asynchronously, Bluetooth dice, or a "what did you roll?" UI
         return [3, 5, 2, 6];
       },
       rollValsCallback: <T>(int ndice, List<T> vals, {required DieType dieType}) async {
-        // For fudge dice and inline faces such as 1d[2,3,5,7]
-        return vals.take(ndice).toList();
+        // For fudge dice and inline faces such as 1d[2,3,5,7]: one of vals for each die
+        return List.filled(ndice, vals.first);
       },
     ),
   );
@@ -344,50 +369,48 @@ Usage:
                                 (defaults to "1")
 -o, --output                    output type
 
-          [json]                output JSON
           [plain] (default)     output using toString
+          [json]                output JSON
           [pretty]              output result summary and detailed results of evaluating the expression tree
 
 -r, --random                    Random number generator to use.
 
-          [<integer>]           pseudorandom generator initialized with given seed
-          [pseudo] (default)    pseudorandom generator
           [secure]              secure random
+          [pseudo] (default)    pseudorandom generator
+          [<integer>]           pseudorandom generator initialized with given seed
 
 -v, --[no-]verbose              Enable verbose logging
 -s, --[no-]stats                Output statistics for the given dice expression. Uses n=10000 unless overridden
--h, --[no-]help                 
-
+-h, --[no-]help
 ```
 
 Examples:
 
-```console
-❯ dart example/main.dart '3d6'
-(3d6) ===> RollSummary(total: 13, results: [3, 6, 4], metadata: {rolled: [3, 6, 4]})
+The `-r 42` option seeds the random number generator, so these rolls repeat. Statistics (`-s`) ignore the seed, so
+your numbers will differ a little.
 
+```console
+❯ dart run example/main.dart -r 42 '3d6'
+(3d6) ===> RollSummary(total: 4, results: [2(d6), 1(d6), 1(d6)])
 
 # run N number of rolls
-❯ dart run example/main.dart -n5 '3d6'
-(3d6) ===> RollSummary(total: 10, results: [2, 2, 6], metadata: {rolled: [2, 2, 6]})
-(3d6) ===> RollSummary(total: 12, results: [6, 4, 2], metadata: {rolled: [6, 4, 2]})
-(3d6) ===> RollSummary(total: 5, results: [2, 1, 2], metadata: {rolled: [2, 1, 2]})
-(3d6) ===> RollSummary(total: 10, results: [5, 3, 2], metadata: {rolled: [5, 3, 2]})
-(3d6) ===> RollSummary(total: 13, results: [4, 5, 4], metadata: {rolled: [4, 5, 4]})
-
-
+❯ dart run example/main.dart -r 42 -n5 '3d6'
+(3d6) ===> RollSummary(total: 4, results: [2(d6), 1(d6), 1(d6)])
+(3d6) ===> RollSummary(total: 9, results: [2(d6), 4(d6), 3(d6)])
+(3d6) ===> RollSummary(total: 9, results: [2(d6), 2(d6), 5(d6)])
+(3d6) ===> RollSummary(total: 10, results: [5(d6), 4(d6), 1(d6)])
+(3d6) ===> RollSummary(total: 16, results: [4(d6), 6(d6), 6(d6)])
 
 # show statistics for a dice expression
-❯ dart example/main.dart  -s '3d6'
-{mean: 10.5, stddev: 2.97, min: 3, max: 18, count: 10000, histogram: {3: 49, 4: 121, 5: 273, 6: 461, 7: 727, 8: 961, 9: 1153, 10: 1182, 11: 1272, 12: 1151, 13: 952, 14: 733, 15: 486, 16: 289, 17: 154, 18: 36}}
-
+❯ dart run example/main.dart -s '3d6'
+{mean: 10.5, stddev: 2.96, min: 3, max: 18, count: 10000, histogram: {3: 53, 4: 139, 5: 256, 6: 446, 7: 717, 8: 955, 9: 1127, 10: 1265, 11: 1297, 12: 1137, 13: 955, 14: 713, 15: 463, 16: 284, 17: 143, 18: 50}}
 ```
 
 Labels, tags, and groups:
 ```console
 # labeled groups -- produces GroupResult objects in JSON output
 ❯ dart run example/main.dart -o json -r 42 '"Attack": 2d6, "Damage": 1d8'
-{"expression":"...","total":8,"results":[{"result":2,...,"groupLabel":"Attack"},{"result":1,...,"groupLabel":"Attack"},{"result":5,...,"groupLabel":"Damage"}],"groups":{"Attack":{"label":"Attack","total":3,"results":[...]},"Damage":{"label":"Damage","total":5,"results":[...]}}}
+{"expression":"...","total":8,"results":[{"result":2,...,"groupLabel":"Attack"},{"result":1,...,"groupLabel":"Attack"},{"result":5,...,"groupLabel":"Damage"}],"detailedResults":{...},"groups":{"Attack":{"label":"Attack","total":3,"results":[...]},"Damage":{"label":"Damage","total":5,"results":[...]}}}
 
 # labeled groups with keep/drop -- discarded dice retain their group label
 ❯ dart run example/main.dart -o json -r 42 '"Attack": 4d6kh3, "Damage": 1d8'
@@ -405,17 +428,14 @@ Labels, tags, and groups:
 Sometimes it's nice to change the output type so you can see the graph of results:
 ```console
 # show the result graph:
-❯ dart run example/main.dart -o pretty '3d6 #cs #cf'
-(((3d6) #cs ) #cf ) ===> RollSummary(total: 13, results: [1, 6, 6], metadata: {rolled: [1, 6, 6], score: {critSuccesses: [6, 6], critFailures: [1]}})
-  (((3d6) #cs ) #cf ) =count=> RollResult(total: 13, results: [1, 6, 6], metadata: {score: {critFailures: [1]}})
-      ((3d6) #cs ) =count=> RollResult(total: 13, results: [1, 6, 6], metadata: {score: {critSuccesses: [6, 6]}})
-          (3d6) =rollDice=> RollResult(total: 13, results: [1, 6, 6], metadata: {rolled: [1, 6, 6]})
+❯ dart run example/main.dart -r 42 -o pretty '3d6 #cs #cf'
+(((3d6) #cs ) #cf ) ===> RollSummary(total: 4, results: [1(d6❌), 1(d6❌), 2(d6)], critFailureCount: 2)
+  (((3d6) #cs ) #cf ) =count=> RollResult(total: 4, results: [1(d6❌), 1(d6❌), 2(d6)])
+      ((3d6) #cs ) =count=> RollResult(total: 4, results: [2(d6), 1(d6), 1(d6)])
+          (3d6) =rollDice=> RollResult(total: 4, results: [2(d6), 1(d6), 1(d6)])
 
-
-❯ dart run example/main.dart -o json '3d6 #cs #cf'
-{"expression":"(((3d6) #cs ) #cf )","total":9,"results":[2,3,4],"detailedResults":{"expression":"(((3d6) #cs ) #cf )","opType":"count","nsides":6,"ndice":3,"results":[2,3,4],"left":{"expression":"((3d6) #cs )","opType":"count","nsides":6,"ndice":3,"results":[2,3,4],"left":{"expression":"(3d6)","opType":"rollDice","nsides":6,"ndice":3,"results":[2,3,4],"metadata":{"rolled":[2,3,4]}}}},"metadata":{"rolled":[2,3,4]}}
-
-
+❯ dart run example/main.dart -r 42 -o json '3d6 #cs #cf'
+{"expression":"(((3d6) #cs ) #cf )","total":4,"critFailureCount":2,"results":[{"result":1,"nsides":6,"dieType":"polyhedral","critFailure":true},{"result":1,"nsides":6,"dieType":"polyhedral","critFailure":true},{"result":2,"nsides":6,"dieType":"polyhedral"}],"detailedResults":{"expression":"(((3d6) #cs ) #cf )","opType":"count","results":[{"result":1,"nsides":6,"dieType":"polyhedral","critFailure":true},{"result":1,"nsides":6,"dieType":"polyhedral","critFailure":true},{"result":2,"nsides":6,"dieType":"polyhedral"}],"left":{"expression":"((3d6) #cs )","opType":"count","results":[{"result":2,"nsides":6,"dieType":"polyhedral"},{"result":1,"nsides":6,"dieType":"polyhedral"},{"result":1,"nsides":6,"dieType":"polyhedral"}],"left":{"expression":"(3d6)","opType":"rollDice","results":[{"result":2,"nsides":6,"dieType":"polyhedral"},{"result":1,"nsides":6,"dieType":"polyhedral"},{"result":1,"nsides":6,"dieType":"polyhedral"}],"total":4},"total":4},"total":4,"critFailureCount":2}}
 ```
 
 ## Statistics output
@@ -426,20 +446,17 @@ I often wonder, "what range of values should I expect?" or "how likely will this
 To explore that, you can use stats output: 
 
 ```console
-
 # roll 4d6
 ❯ dart run example/main.dart -s '4d6'
-{mean: 14.0, stddev: 3.44, min: 4, max: 24, count: 10000, histogram: {4: 5, 5: 28, 6: 72, 7: 163, 8: 280, 9: 468, 10: 573, 11: 816, 12: 948, 13: 1069, 14: 1047, 15: 1118, 16: 1010, 17: 786, 18: 637, 19: 412, 20: 278, 21: 161, 22: 84, 23: 32, 24: 13}}
+{mean: 14.0, stddev: 3.38, min: 4, max: 24, count: 10000, histogram: {4: 11, 5: 28, 6: 67, 7: 153, 8: 235, 9: 416, 10: 628, 11: 845, 12: 929, 13: 1076, 14: 1177, 15: 1070, 16: 973, 17: 811, 18: 661, 19: 396, 20: 249, 21: 154, 22: 84, 23: 29, 24: 8}}
 
-
-# roll 4d6 explode 
+# roll 4d6 explode
 ❯ dart run example/main.dart -s '4d6!'
-{mean: 16.7, stddev: 6.46, min: 4, max: 54, count: 10000, histogram: {4: 6, 5: 32, 6: 87, 7: 166, 8: 264, 9: 403, 10: 558, 11: 655, 12: 690, 13: 734, 14: 695, 15: 651, 16: 621, 17: 607, 18: 498, 19: 507, 20: 425, 21: 350, 22: 353, 23: 260, 24: 229, 25: 194, 26: 167, 27: 150, 28: 143, 29: 118, 30: 99, 31: 69, 32: 53
+{mean: 16.8, stddev: 6.6, min: 4, max: 66, count: 10000, histogram: {4: 7, 5: 33, 6: 80, 7: 167, 8: 273, 9: 430, 10: 521, 11: 626, 12: 715, 13: 672, 14: 739, 15: 662, 16: 606, 17: 570, 18: 564, 19: 504, 20: 417, 21: 374, 22: 315, 23: 293, 24: 227, 25: 203, 26: 165, 27: 142, 28: 122, 29: 100, 30: 68, 31: 63, 32: 64, 33: 61, 34: 37, 35: 36, 36: 30, 37: 20, 38: 20, 39: 25, 40: 7, 41: 6, 42: 8, 43: 5, 44: 3, 45: 4, 46: 4, 47: 1, 48: 1, 49: 1, 50: 1, 51: 2, 52: 1, 53: 1, 54: 1, 56: 1, 62: 1, 66: 1}}
 
-# roll 4d5 compounding 
+# roll 4d6 compounding
 ❯ dart run example/main.dart -s '4d6!!'
-{mean: 16.8, stddev: 6.43, min: 4, max: 58, count: 10000, histogram: {4: 6, 5: 29, 6: 78, 7: 162, 8: 230, 9: 389, 10: 506, 11: 635, 12: 726, 13: 705, 14: 751, 15: 682, 16: 597, 17: 602, 18: 571, 19: 498, 20: 456, 21: 365, 22: 310, 23: 286, 24: 262, 25: 192, 26: 167, 27: 156, 28: 114, 29: 92, 30: 76, 31: 72, 32: 57, 33: 41, 34: 32, 35: 31, 36: 20, 37: 15, 38: 16, 39: 10, 40: 12, 41: 8, 42: 10, 43: 4, 44: 8, 45: 5, 46: 4, 47: 2, 48: 1, 49: 2, 50: 3, 51: 2, 53: 1, 58: 1}}
-
+{mean: 16.7, stddev: 6.37, min: 4, max: 53, count: 10000, histogram: {4: 7, 5: 34, 6: 87, 7: 153, 8: 295, 9: 395, 10: 501, 11: 579, 12: 729, 13: 747, 14: 737, 15: 709, 16: 665, 17: 580, 18: 555, 19: 471, 20: 420, 21: 366, 22: 306, 23: 297, 24: 245, 25: 185, 26: 161, 27: 149, 28: 103, 29: 99, 30: 67, 31: 81, 32: 57, 33: 45, 34: 39, 35: 20, 36: 22, 37: 18, 38: 15, 39: 9, 40: 12, 41: 9, 42: 8, 43: 5, 44: 3, 45: 5, 46: 3, 47: 2, 48: 1, 49: 2, 52: 1, 53: 1}}
 ```
 
 Or, if I wonder, "in those rolls, how many times might I see a roll >=6?". For that case, I can include a count operation
@@ -447,13 +464,13 @@ Or, if I wonder, "in those rolls, how many times might I see a roll >=6?". For t
 
 ```console
 ❯ dart run example/main.dart -s '4d6 #>=6'
-{mean: 0.664, stddev: 0.75, min: 0, max: 4, count: 10000, histogram: {0: 4871, 1: 3781, 2: 1192, 3: 144, 4: 12}}
+{mean: 0.665, stddev: 0.742, min: 0, max: 4, count: 10000, histogram: {0: 4818, 1: 3866, 2: 1168, 3: 139, 4: 9}}
 
 ❯ dart run example/main.dart -s '4d6! #>=6'
-{mean: 0.793, stddev: 0.973, min: 0, max: 7, count: 10000, histogram: {0: 4846, 1: 3213, 2: 1328, 3: 449, 4: 116, 5: 40, 6: 4, 7: 4}}
+{mean: 0.82, stddev: 1.01, min: 0, max: 9, count: 10000, histogram: {0: 4805, 1: 3147, 2: 1360, 3: 487, 4: 148, 5: 38, 6: 14, 9: 1}}
 
 ❯ dart run example/main.dart -s '4d6!! #>=6'
-{mean: 0.665, stddev: 0.747, min: 0, max: 4, count: 10000, histogram: {0: 4840, 1: 3845, 2: 1144, 3: 164, 4: 7}}
+{mean: 0.666, stddev: 0.754, min: 0, max: 4, count: 10000, histogram: {0: 4861, 1: 3811, 2: 1142, 3: 176, 4: 10}}
 ```
 
 
@@ -505,78 +522,87 @@ flowchart TD
         EXPLODE_RESULT -->|left| ROLLA_RESULT;
     end 
     
-    ROLLA -.->|#1| ROLLA_RESULT@{ shape: doc, label: "RollResult <br/><br/>results: 2,3,6<br/>rolled:2,3,6" };
-    EXPLODE -.->|#2| EXPLODE_RESULT@{ shape: doc, label: "RollResult <br/><br/>results: 2,3,6,4<br/>rolled:4"};
-    ROLLB -.->|#3| ROLLB_RESULT@{ shape: doc, label: "RollResult <br/><br/>results: 1,5,2<br/>rolled:1,5,2"};
-    ADD -.->|#4| ADD_RESULT@{ shape: doc, label: "RollResult <br/><br/>results: 2,3,6,4,1,5,2"};
-    DROP -.->|#5| DROP_RESULT@{ shape: doc, label: "RollResult<br/><br/>results: 6,5,4<br/>discarded: 2,3,1,2"};
+    ROLLB -.->|#1| ROLLB_RESULT@{ shape: doc, label: "RollResult <br/><br/>results: 1,5,2"};
+    ROLLA -.->|#2| ROLLA_RESULT@{ shape: doc, label: "RollResult <br/><br/>results: 2,3,6" };
+    EXPLODE -.->|#3| EXPLODE_RESULT@{ shape: doc, label: "RollResult <br/><br/>results: 6,4,2,3"};
+    ADD -.->|#4| ADD_RESULT@{ shape: doc, label: "RollResult <br/><br/>results: 1,5,2,6,4,2,3"};
+    DROP -.->|#5| DROP_RESULT@{ shape: doc, label: "RollResult<br/><br/>results: 6,5,4<br/>discarded: 3,2,2,1"};
     
     DROP(["(3d6 + 3d6!) kh 3"]);
     ADD(["(3d6 + 3d6!)"]);
     ROLLB(["3d6"]);
     EXPLODE(["(3d6)!"]);
     ROLLA(["3d6"]);
-    SUMMARY@{ shape: doc, label: "RollSummary<br/><br/>Total: 15 <br/>results:6,5,4<br/><br/>rolled: 2,3,6,4,1,5,2 <br/>discarded: 2,3,1,2" };
+    SUMMARY@{ shape: doc, label: "RollSummary<br/><br/>total: 15 <br/>results: 6,5,4<br/>discarded: 3,2,2,1" };
 ```
 
-## Convert RollResult to JSON 
+## Convert a roll to JSON
 
 ```dart
-  Map<String,dynamic> rollResultAsJson = DiceExpression.create('2d20kh').roll().toJson();
+  final summary = await DiceExpression.create('2d20kh').roll();
+  final Map<String, dynamic> json = summary.toJson();
 ```
 
-The returned objects will look roughly like: 
-```json 
+For a roll of 4 and 16, the map looks like this. Fields that are 0, false or empty are left out.
+
+```json
 {
   "expression": "((2d20) kh )",
   "total": 16,
   "results": [
-    16
+    {
+      "result": 16,
+      "nsides": 20,
+      "dieType": "polyhedral"
+    }
+  ],
+  "discarded": [
+    {
+      "result": 4,
+      "nsides": 20,
+      "dieType": "polyhedral",
+      "discarded": true
+    }
   ],
   "detailedResults": {
     "expression": "((2d20) kh )",
     "opType": "drop",
-    "nsides": 20,
-    "ndice": 2,
     "results": [
-      16
+      {
+        "result": 16,
+        "nsides": 20,
+        "dieType": "polyhedral"
+      }
     ],
-    "metadata": {
-      "discarded": [
-        4
-      ]
-    },
+    "discarded": [
+      {
+        "result": 4,
+        "nsides": 20,
+        "dieType": "polyhedral",
+        "discarded": true
+      }
+    ],
     "left": {
       "expression": "(2d20)",
       "opType": "rollDice",
-      "nsides": 20,
-      "ndice": 2,
       "results": [
-        4,
-        16
+        {
+          "result": 4,
+          "nsides": 20,
+          "dieType": "polyhedral"
+        },
+        {
+          "result": 16,
+          "nsides": 20,
+          "dieType": "polyhedral"
+        }
       ],
-      "metadata": {
-        "rolled": [
-          4,
-          16
-        ]
-      }
-    }
-  },
-  "metadata": {
-    "rolled": [
-      4,
-      16
-    ],
-    "discarded": [
-      4
-    ]
+      "total": 20
+    },
+    "total": 16
   }
 }
-
-
 ```
-
 
 ## Listen to RollResult events
 
@@ -683,6 +709,8 @@ roller is asked for them. `rerollableDice()` does the same for a push. There are
   the tens and then the ones.
 * `PreRolledDiceRoller` ignores values left over after the step. Compare the number of values with
   `diceToRoll()` first when a player types them in.
+* Use the same summary and the same choice for `diceToRoll()` and `applyActions()`. If the player changes the choice
+  while typing, call `diceToRoll()` again and ask for new values, or a value can go to the wrong die.
 
 # Push / Re-roll
 
@@ -858,7 +886,8 @@ to the `@lock` tags, so pass `lockWhere` to `reroll()` to keep the dice that sho
 
 * Keep, drop, sort, clamp, re-roll, explode on a number, scoring, `#` with a target and `-` need a number on every face.
 * `*`, the right side of `-`, `!!`, `{}` and a comma without labels subtract dice or add them up to one number. They
-  refuse a die with symbols, because the symbols would be lost. Join pools with `+`, or give them labels.
+  refuse a die with symbols, because the symbols would be lost. To roll pools together, join them with `+`, or
+  label them and separate them with commas.
 * `3dring#` works on any die and gives the number of dice.
 * An operator that needs a number after it, such as `#>`, `r` or `c>`, is refused without one.
 
@@ -963,4 +992,4 @@ await DiceExpression.create('4dfate', dice: [fate]).roll();
 
 Please file feature requests and bugs at the [issue tracker][tracker].
 
-[tracker]: https://github.com/Adventuresmith/dart-dice-parser/issues
+[tracker]: https://github.com/Jason-Holt-Digital/mythic-dice-parser/issues

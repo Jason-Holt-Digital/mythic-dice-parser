@@ -48,8 +48,7 @@ class RollResult extends Equatable {
   /// this is so we can explode a dice expr like `(2d6 + 1)!`.
   /// NOTE: A side-effect of this decision is `(2d6 + 2d10)!`
   /// will explode with 10s, not 6s.
-  RollResult operator +(RollResult other) => RollResult.fromRollResult(
-    other,
+  RollResult operator +(RollResult other) => RollResult(
     expression: '($expression + ${other.expression})',
     results: results + other.results,
     discarded: discarded + other.discarded,
@@ -63,8 +62,7 @@ class RollResult extends Equatable {
   /// Results are collapsed into a single value (the product),
   /// all other rolled die are discarded.
   ///
-  RollResult operator *(RollResult other) => RollResult.fromRollResult(
-    other,
+  RollResult operator *(RollResult other) => RollResult(
     expression: '($expression * ${other.expression})',
     results: [
       RolledDie.singleVal(
@@ -85,8 +83,7 @@ class RollResult extends Equatable {
   ///
   /// The results of [other] stay in the results with `subtracted` set and a
   /// negated result, so a push can re-roll its dice.
-  RollResult operator -(RollResult other) => RollResult.fromRollResult(
-    other,
+  RollResult operator -(RollResult other) => RollResult(
     expression: '($expression - ${other.expression})',
     opType: OpType.subtract,
     results: [
@@ -118,6 +115,10 @@ class RollResult extends Equatable {
   final OpType opType;
 
   /// Client-defined tags from @key=value syntax. Set by TagOp.
+  ///
+  /// An operator on one pool, such as keep or explode, hands on the tags of
+  /// that pool. The result of `+`, `-`, `*` or a comma has none, because the
+  /// tags of one side do not apply to the other.
   final Map<String, String>? tags;
 
   /// sum of [results]
@@ -184,12 +185,8 @@ class RollResult extends Equatable {
         'opType': opType.name,
         'results': results.map((e) => e.toJson()).toList(growable: false),
         'discarded': discarded.map((e) => e.toJson()).toList(growable: false),
-        'left': left != null && left?.opType != OpType.value
-            ? left?.toJson()
-            : null,
-        'right': right != null && right?.opType != OpType.value
-            ? right?.toJson()
-            : null,
+        'left': _operandJson(left),
+        'right': _operandJson(right),
         'total': total,
         'successCount': successCount,
         'failureCount': failureCount,
@@ -203,6 +200,13 @@ class RollResult extends Equatable {
             (v is Iterable && v.isEmpty) ||
             (v is int && v == 0),
       );
+
+  /// A plain number is left out, because the expression shows it. Its tags are
+  /// nowhere else.
+  static Map<String, dynamic>? _operandJson(RollResult? operand) =>
+      operand?.opType == OpType.value && operand?.tags == null
+      ? null
+      : operand?.toJson();
 }
 
 /// Pretty-prints a [RollResult] tree with indentation.

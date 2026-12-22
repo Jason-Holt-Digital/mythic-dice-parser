@@ -24,6 +24,7 @@ class SortOp extends Unary {
 
       expression: toString(),
       left: lhs,
+      tags: lhs.tags,
     );
   }
 }
@@ -113,6 +114,7 @@ class CountOp extends Binary {
         discarded: [...lhs.results.map(RolledDie.discard), ...lhs.discarded],
         left: lhs,
         right: rhs,
+        tags: lhs.tags,
       );
     } else {
       // if counting success/failures, the results are updated w/ scoring
@@ -138,6 +140,7 @@ class CountOp extends Binary {
         discarded: lhs.discarded,
         left: lhs,
         right: rhs,
+        tags: lhs.tags,
       );
     }
   }
@@ -194,6 +197,7 @@ class DropOp extends Binary {
       discarded: [...dropped.map(RolledDie.discard), ...lhs.discarded],
       left: lhs,
       right: rhs,
+      tags: lhs.tags,
     );
   }
 }
@@ -241,6 +245,7 @@ class DropHighLowOp extends Binary {
       discarded: [...dropped.map(RolledDie.discard), ...lhs.discarded],
       left: lhs,
       right: rhs,
+      tags: lhs.tags,
     );
   }
 }
@@ -283,6 +288,7 @@ class ClampOp extends Binary {
       discarded: lhs.discarded + discarded,
       left: lhs,
       right: rhs,
+      tags: lhs.tags,
     );
   }
 }
@@ -374,6 +380,7 @@ class RerollDice extends BinaryDice {
       discarded: lhs.discarded + discarded,
       left: lhs,
       right: rhs,
+      tags: lhs.tags,
     );
   }
 }
@@ -464,6 +471,7 @@ class CompoundingDice extends BinaryDice {
       discarded: lhs.discarded + discarded,
       left: lhs,
       right: rhs,
+      tags: lhs.tags,
     );
   }
 }
@@ -568,6 +576,7 @@ class ExplodingDice extends BinaryDice {
       discarded: lhs.discarded,
       left: lhs,
       right: rhs,
+      tags: lhs.tags,
     );
   }
 }

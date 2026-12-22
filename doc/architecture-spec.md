@@ -360,6 +360,8 @@ Tags are a simple key-value passthrough. The package parses them and attaches th
 "Attack:" 2d6! @color=red, "Damage:" 1d8 @color=blue
 ```
 
+A tag belongs to the pool it is written after. An operator on one pool (keep, drop, explode, score, `{}`, ...) hands the tags of that pool on, so `(4d6 @keep=3)!` and `4d6! @keep=3` report the same tags. `+`, `-`, `*` and a comma join two pools and hand on neither side's tags: a rule for one pool would otherwise look like a rule for both. A tag for the whole sum goes at the end. A comma binds more loosely than a tag, so a tag for all of its pools needs parentheses: `("A": 2d6, "B": 1d8) @type=fire`.
+
 **Agent task:** Review the PetitParser grammar in PR #6 (which adds comma support). Determine the minimal grammar extension needed for labels and tags that does not conflict with any existing tokens. Produce a concrete grammar diff.
 
 **Important constraint:** Labels and tags are optional. Plain expressions like `2d6+4` must continue to work exactly as they do today, with no grouping overhead in the result unless grouping syntax is explicitly used.

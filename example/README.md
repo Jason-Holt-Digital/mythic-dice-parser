@@ -1,4 +1,4 @@
-# dart_dice_parser examples
+# mythic_dice_parser examples
 
 ## D20 advantage
 
