@@ -43,6 +43,9 @@ class GroupResult extends Equatable {
   /// Count of dice marked as critical failures.
   int get critFailureCount => results.critFailureCount;
 
+  /// How many of each symbol the active dice show.
+  IMap<String, int> get symbolCounts => results.symbolCounts;
+
   /// Client-defined tags from @key=value syntax.
   final Map<String, String>? tags;
 
@@ -58,6 +61,7 @@ class GroupResult extends Equatable {
         'failureCount': failureCount,
         'critSuccessCount': critSuccessCount,
         'critFailureCount': critFailureCount,
+        'symbolCounts': symbolCounts.unlock,
         'results': results.map((e) => e.toJson()).toList(growable: false),
         'discarded': discarded.map((e) => e.toJson()).toList(growable: false),
         'tags': tags,

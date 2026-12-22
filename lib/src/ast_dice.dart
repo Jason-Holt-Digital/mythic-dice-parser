@@ -3,6 +3,7 @@ import 'package:mythic_dice_parser/src/ast_core.dart';
 import 'package:mythic_dice_parser/src/dice_count_limit_exceeded_format_exception.dart';
 import 'package:mythic_dice_parser/src/dice_roller.dart';
 import 'package:mythic_dice_parser/src/enums.dart';
+import 'package:mythic_dice_parser/src/named_die.dart';
 import 'package:mythic_dice_parser/src/roll_result.dart';
 import 'package:mythic_dice_parser/src/rolled_die.dart';
 import 'package:petitparser/parser.dart';
@@ -236,19 +237,16 @@ class D66Dice extends UnaryDice {
   }
 }
 
-/// Roll dice with faces from a named die type registry.
+/// Roll dice whose faces the app defined.
 class NamedDice extends UnaryDice {
-  /// Creates a named dice op for the registered die type [dieName].
-  new(super.name, super.left, super.roller, this.dieName, this.faces);
+  /// Creates a named dice op for [die].
+  new(super.name, super.left, super.roller, this.die);
 
-  /// The registered die type name (lowercase).
-  final String dieName;
-
-  /// The face values for this die type.
-  final IList<int> faces;
+  /// The die to roll.
+  final NamedDie die;
 
   @override
-  String toString() => '(${left}d$dieName)';
+  String toString() => '(${left}d${die.name})';
 
   @override
   Future<RollResult> eval() async {
@@ -261,7 +259,7 @@ class NamedDice extends UnaryDice {
       offset: left.toString().length,
     );
 
-    final roll = await roller.rollVals(ndice, faces);
+    final roll = await roller.rollFaces(ndice, die);
 
     return RollResult.fromRollResult(
       roll,

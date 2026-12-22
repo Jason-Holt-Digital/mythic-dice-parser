@@ -20,6 +20,7 @@ export 'src/die_score_rule.dart';
 export 'src/enums.dart';
 export 'src/extensions.dart';
 export 'src/group_result.dart';
+export 'src/named_die.dart';
 export 'src/push.dart';
 export 'src/push_lock.dart';
 export 'src/roll_result.dart';

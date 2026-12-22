@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 
 import 'package:mythic_dice_parser/src/enums.dart';
+import 'package:mythic_dice_parser/src/named_die.dart';
 import 'package:mythic_dice_parser/src/roll_result.dart';
 import 'package:mythic_dice_parser/src/rolled_die.dart';
 import 'package:mythic_dice_parser/src/utils.dart';
@@ -50,6 +51,15 @@ abstract class DiceRoller {
     List<T> vals, {
     DieType dieType = DieType.polyhedral,
   });
+
+  /// Rolls [ndice] of [die]. Each value is the position of a face in
+  /// [NamedDie.faces], from 1 to the number of faces, and not the number on
+  /// that face: two faces can have the same number or none.
+  ///
+  /// By default this rolls a plain die with as many sides. Override it to
+  /// show a player which die to roll and what its faces are.
+  Stream<int> rollFaces(int ndice, NamedDie die) =>
+      roll(ndice: ndice, nsides: die.faces.length);
 }
 
 /// A [DiceRoller] that consumes a fixed sequence of pre-rolled values.
@@ -158,7 +168,11 @@ final class PreRolledDiceRoller extends DiceRoller {
 /// integrations with 3D dice engines that can produce results on demand.
 final class CallbackDiceRoller extends DiceRoller {
   /// Creates a roller that delegates to the provided callbacks.
-  new({required this.rollCallback, required this.rollValsCallback});
+  new({
+    required this.rollCallback,
+    required this.rollValsCallback,
+    this.rollFacesCallback,
+  });
 
   /// Callback invoked for standard die rolls.
   final Future<List<int>> Function({
@@ -176,6 +190,11 @@ final class CallbackDiceRoller extends DiceRoller {
     required DieType dieType,
   })
   rollValsCallback;
+
+  /// Callback invoked for named dice, which gives the position of a face for
+  /// each die (see [DiceRoller.rollFaces]). Without it, [rollCallback] is
+  /// asked for a plain die with as many sides.
+  final Future<List<int>> Function(int ndice, NamedDie die)? rollFacesCallback;
 
   @override
   Stream<int> roll({
@@ -201,6 +220,16 @@ final class CallbackDiceRoller extends DiceRoller {
   }) async* {
     final results = await rollValsCallback<T>(ndice, vals, dieType: dieType);
     yield* Stream<T>.fromIterable(results);
+  }
+
+  @override
+  Stream<int> rollFaces(int ndice, NamedDie die) async* {
+    final callback = rollFacesCallback;
+    if (callback == null) {
+      yield* super.rollFaces(ndice, die);
+    } else {
+      yield* Stream<int>.fromIterable(await callback(ndice, die));
+    }
   }
 }
 
@@ -307,7 +336,10 @@ class DiceResultRoller with LoggingMixin {
       case DieType.d66:
         return await rollD66(1, msg);
       case DieType.nvals:
-        return await rollVals(1, rolledDie.potentialValues, msg);
+        return switch (rolledDie.namedDie) {
+          final die? => await rollFaces(1, die, msg),
+          null => await rollVals(1, rolledDie.potentialValues, msg),
+        };
       case DieType.singleVal:
         return RollResult(
           expression: rolledDie.result.toString(),
@@ -389,6 +421,31 @@ class DiceResultRoller with LoggingMixin {
       expression: '${ndice}dF',
       opType: OpType.rollFudge,
       results: [...results.map((i) => RolledDie.fudge(result: i))],
+    );
+  }
+
+  /// Rolls [ndice] of [die].
+  Future<RollResult> rollFaces(
+    int ndice,
+    NamedDie die, [
+    String msg = '',
+  ]) async {
+    final positions = await _faces(
+      _diceRoller.rollFaces(ndice, die),
+      ndice: ndice,
+      die: 'd${die.name}',
+      isFace: (value) => value >= 1 && value <= die.faces.length,
+    );
+
+    logger.finest(() => 'roll ${ndice}d${die.name} => $positions $msg');
+
+    return RollResult(
+      expression: '${ndice}d${die.name}',
+      opType: OpType.rollVals,
+      results: [
+        for (final position in positions)
+          RolledDie.named(die: die, position: position),
+      ],
     );
   }
 

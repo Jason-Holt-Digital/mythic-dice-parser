@@ -237,7 +237,7 @@ This is the most important section of this document. Every feature request decom
 |**Alternative aggregation** (L5)  |Support count-based scoring (`#s`/`#f`/`#cs`/`#cf` — already exists). Expose per-group scoring in results.             |Interpret scoring for game-specific rules (YZE counts 6s as successes, 1s as trauma). Display appropriately.|
 |**Push / re-roll** (L6)           |`RolledDie` has a `locked` flag. Provide a method to re-roll unlocked dice from a previous result.                     |Decide lock criteria (game-rule-specific). Present lock/unlock UI. Trigger re-roll.                         |
 |**Named formulas** (L7)           |Not a package concern. The package parses notation strings — it doesn’t manage collections of them.                    |`DiceFormula` model: name + expression string + metadata. Persistence, UI, organization.                    |
-|**Named die types** (L9)          |Registry: `DiceExpression.registerDieType('ability', [1,1,2,2,3,3,4])` so expressions can reference `2dability`.       |Define game-specific die types at app startup. Manage die type libraries.                                   |
+|**Named dice** (L9)               |`NamedDie` with numbers and symbols, passed in with each roll so expressions can reference `2dability`. Symbol counts. |Define the dice of a game, map symbols to pictures, cancel symbols and decide success.                      |
 |**Dice bags / presets** (L10)     |Not a package concern.                                                                                                 |`DiceBag` model: collection of formulas + metadata. Persistence, sharing, organization.                     |
 |**Progressive events** (L11)      |Callbacks/listeners with enough context for the client to react (what’s about to be rolled, what just resolved).       |Use events to drive animations, sound effects, progressive UI updates.                                      |
 |**Parallel sub-expressions** (L12)|When using async roller, left and right branches can be evaluated concurrently (both `Future`s launched, then awaited).|Animate multiple dice simultaneously in the roller implementation.                                          |
@@ -262,7 +262,7 @@ The package ships:
 - Group/label grammar — `"Label:" NdN` syntax parsed and preserved in results
 - Tag passthrough — a simple `Map<String, dynamic>` on dice groups that the package carries but doesn’t interpret
 - Push support — `RollOutcome.reroll(lockWhere: predicate, roller: roller)` returning a new result
-- Named die type registry — so custom faces can be referenced by name in expressions
+- Named dice, passed in with each roll, so custom faces can be referenced by name in expressions
 - Per-roll callbacks — scoped to individual roll invocations
 
 The client builds:
@@ -410,22 +410,55 @@ Each group evaluates independently and returns its own scoring counts. The clien
 
 OVA’s “group matching values and take highest sum” is genuinely a different aggregation mode that doesn’t map cleanly to existing scoring operators. This is a future consideration — it requires a concrete implementation spike before we commit to an approach.
 
-### D9: Named Die Type Registry
+### D9: Named Dice
 
-**Decision:** Package provides a simple static registry. Client populates it at startup.
+**Decision:** One kind of custom die, `NamedDie`. A face (`DieFace`) has an optional number and any number of symbols. The dice are passed in with each roll. There is no app-wide registry.
 
 ```dart
-DiceExpression.registerDieType('fate', [-1, -1, 0, 0, 1, 1]);
-DiceExpression.registerDieType('genesys_ability', [0, 1, 1, 2, 0, 1, 1, 2]);
+final ring = NamedDie('ring', [
+  DieFace(),
+  DieFace(symbols: ['opportunity', 'strife']),
+  DieFace(symbols: ['opportunity']),
+  DieFace(symbols: ['success', 'strife']),
+  DieFace(symbols: ['success']),
+  DieFace(symbols: ['explosive', 'strife']),
+]);
+final fate = NamedDie.numbers('fate', [-1, -1, 0, 0, 1, 1]);
 
-// Then in expressions:
-final expr = DiceExpression.create('4dfate');
-final expr2 = DiceExpression.create('2dgenesys_ability');
+DiceExpression.create('3dring + 2dfate', dice: [ring, fate]);
 ```
 
-This is a thin layer over existing custom faces (`2d[-1,-1,0,0,1,1]`) — it just lets you reference them by name instead of inlining the values every time.
+**Why with each roll.** Two games can each have their own `ability` die, a test cannot leak its dice into the next one, and there is one way to define a die. The registry this replaces was shared by the whole app.
 
-**Agent task:** Determine how the PetitParser grammar should handle `NdNAME` where NAME is a registered die type. The grammar currently matches `NdN` where the second N is a number, plus special cases like `dF`, `d%`, `D66`. Named types need to be a resolvable identifier.
+**Name of the type.** A die with only numbers is the same type, so `SymbolDie` would be wrong. `CustomDie` is taken: the formula package of the Mythic GME apps has a type with that name and imports this library.
+
+**Symbols and scores.** A symbol is what a die shows. Success and failure are what the formula scores. The library never turns one into the other, cancels symbols, or knows the rules of a game. It reports `symbolCounts` of the kept dice, for the roll and for each labeled group.
+
+**A face without a number.** `RolledDie.result` stays a non-null int, because the apps read it everywhere. It is 0 for such a face, and `RolledDie.face.number` is `null`, where a face that shows 0 has the number 0.
+
+**Operators.** `checkNamedDice()` walks the parsed formula once in `DiceExpression.create` and throws a `FormatException` that names the operator and the die. The definitions are known at that point, so nothing has to wait for a roll, and no player rolls physical dice for a formula that then fails.
+
+|Operator                                                                                   |A face has no number|All faces have numbers, some have symbols|
+|-------------------------------------------------------------------------------------------|--------------------|-----------------------------------------|
+|`+`, labels, tags, `#` without a target                                                    |works               |works                                    |
+|keep, drop, sort, clamp, `r`, `!`, `#>=3`, `#s` and the other scores, left side of `-`     |refused             |works                                    |
+|`*`, right side of `-`, `!!`, `{}`, a number of dice or sides, a target such as `kh(1dring)`|refused             |refused                                  |
+|comma without a label on the die                                                           |refused             |refused                                  |
+
+- The rule looks at the definition and not at the face rolled. A formula that fails on one face in six would be harder to understand than one that never works.
+- The third and fourth rows subtract dice or make one number of them. The symbols would disappear from the counts without an error. A negative symbol count has no meaning either, because symbols do not cancel.
+- `#` answers how many dice there are, so it needs no numbers. The count takes the place of the dice, as it does for number dice, and the roll then has no symbols.
+- The left side of `-` could work, since the subtracted number is a die of its own. It is refused because `2dring - 1` reads as arithmetic on the ring dice. `1d6 - 1 + 2dring` works.
+- A clamp changes `result` and not the face, so the symbols stay.
+- An operator that is added later has to be added to `checkNamedDice()`.
+
+**Names.** `NamedDie` checks its name once, in the constructor, with an `ArgumentError`: lowercase letters a to z, because `dF` and `D66` are tried first, not `f`, and not only `d`s, because `2dd%` is `2d(1d%)`. Two dice with the same name in one call are an `ArgumentError`, because the formula cannot say which one it means. A name that no die has is a `FormatException`, because the formula is wrong and not the dice. The whole word after `d` is the name, so a name can start with another one, and `4dfatekh` asks for a die `fatekh`. Taking the longest known name instead would let a new die change what an old formula means.
+
+`2dkh`, which leaves out the number of sides, asks for a die `kh` and is refused in `DiceExpression.create`. Before, it parsed and then failed in every roll.
+
+**Saved rolls.** Every `RolledDie` of a named die holds the definition and the `position` it landed on, and `toJson()` writes both for each die. A definition in one place of the summary would be smaller, but apps save single dice, and a die then could not be shown after the app changed its definition. `RolledDie.named()` rebuilds a die, and a step or a push on it asks for the saved die. Number dice have no new keys.
+
+**Equality.** The definition and the position are part of it, so dice with different names, faces or positions differ, also when both show a blank face.
 
 ### D10: Dice From Outside
 
@@ -437,39 +470,25 @@ This is a thin layer over existing custom faces (`2d[-1,-1,0,0,1,1]`) — it jus
 
 **Leftover values.** `PreRolledDiceRoller` ignores values nobody asked for. Callers that type values in up front know the number from `diceToRoll()`, and formulas whose number of dice is not known up front use `CallbackDiceRoller`. There is no API for the leftovers.
 
-**Symbol dice (planned, not built).** A roller is told the number of sides, or the list of face values. A player holding a die with symbols needs to see which die it is and what its faces show, and two faces can have the same value. So the request names the die, and the answer is the position of a face, from 1 to the number of faces:
+**Named dice.** A player holding a die with symbols needs to see which die it is and what its faces show, and two faces can have the same value. So the request names the die, and the answer is the position of a face, from 1 to the number of faces:
 
 ```dart
-final class DieFace {
-  const DieFace({this.number, this.symbols = const IList.empty()});
-  final int? number;
-  final IList<String> symbols;
-}
-
-final class SymbolDie {
-  SymbolDie(this.name, Iterable<DieFace> faces) : faces = IList(faces);
-  final String name;
-  final IList<DieFace> faces;
-}
-
 abstract class DiceRoller {
   // roll() and rollVals() stay as they are.
 
   /// Rolls [ndice] of [die]. Each value is the position of a face, from 1.
-  Stream<int> rollFaces(int ndice, SymbolDie die) =>
+  Stream<int> rollFaces(int ndice, NamedDie die) =>
       roll(ndice: ndice, nsides: die.faces.length);
 }
-
-DiceExpression.create('3dring + 2dskill', roller: roller, dice: [ring, skill]);
 ```
 
 - The default body keeps every roller that extends `DiceRoller` compiling and working: a random, pre-rolled or 3D roller rolls a plain die with as many sides, and its value is the position. A class that `implements DiceRoller` has to add the method.
-- `CallbackDiceRoller` gets an optional `rollFacesCallback`. Without it, the default applies.
+- `CallbackDiceRoller` has an optional `rollFacesCallback`. Without it, the default applies.
 - `rollVals()` does not fit: it answers with a value, which does not say which of two equal faces landed.
-- The dice are passed in for each roll and replace the app-wide registry of D9. Each `RolledDie` keeps its `SymbolDie`, so `diceToRoll()` shows the player the right die and a step can roll it again without the formula.
-- `DieType.nvals` is reused, for the reason given in D7.
-- A symbol die needs at least 2 faces, because `roll()` accepts no fewer sides.
-- The check in `DiceResultRoller` applies unchanged: a position is a face of a die with that many sides.
+- A die with only numbers is asked for the same way. A roller that got values for some named dice and positions for others could not tell which one to give.
+- `DieType.nvals` and `OpType.rollVals` are reused, for the reason given in D7.
+- A named die needs at least 2 faces, because `roll()` accepts no fewer sides.
+- The check in `DiceResultRoller` is the same one: a position is a face of a die with that many sides.
 
 -----
 
@@ -481,11 +500,11 @@ DiceExpression.create('3dring + 2dskill', roller: roller, dice: [ring, skill]);
 flowchart TB
     subgraph PARSE["1. Parse Phase"]
         INPUT["Notation String<br/>'Attack: 2d6!, Damage: 1d8'"]
-        REGISTRY["Die Type Registry<br/>(named custom faces)"]
-        PARSER["PetitParser Grammar<br/>(extended: labels, tags, named types)"]
+        DICE["Named dice<br/>(passed in with the roll)"]
+        PARSER["PetitParser Grammar<br/>(extended: labels, tags, named dice)"]
         AST["Expression AST<br/>with group labels + tags"]
         INPUT --> PARSER
-        REGISTRY -.-> PARSER
+        DICE -.-> PARSER
         PARSER --> AST
     end
 
@@ -576,8 +595,7 @@ sequenceDiagram
 ```mermaid
 classDiagram
     class DiceExpression {
-        +create(String notation, DiceRoller? roller) DiceExpression$
-        +registerDieType(String name, List~int~ faces)$
+        +create(String notation, DiceRoller? roller, Iterable~NamedDie~ dice) DiceExpression$
         +Future~RollOutcome~ roll()
     }
 
@@ -918,10 +936,6 @@ OVA’s “group matching values, sum each group, take highest” is a genuinely
 ### Event/Callback Enrichment
 
 The current listener system works. If 3D dice or Bluetooth integration reveals that clients need richer events (e.g., “about to roll 3d6” before rolling, not just “3d6 was rolled”), we can add a `RollObserver` interface that the `DiceRoller` implementation calls. But this should be pulled by real need, not pushed speculatively.
-
-### Named Die Type Grammar
-
-Decision D9 proposes `4dfate` syntax. This may conflict with existing parsing. The agent should research this thoroughly but treat it as Phase 3+ work — it’s not blocking anything in Phases 1-2. In the meantime, `4d[-1,-1,0,0,1,1]` works.
 
 ### Dice Formula & Dice Bag Models
 

@@ -21,4 +21,16 @@ extension RolledDieIListExtensions on IList<RolledDie> {
   /// Number of dice marked as critical failures.
   int get critFailureCount =>
       where((d) => d.critFailure && !d.subtracted).length;
+
+  /// How many of each symbol the dice show. A symbol none of them shows is
+  /// not in the map.
+  IMap<String, int> get symbolCounts {
+    final counts = <String, int>{};
+    for (final die in this) {
+      for (final symbol in die.face?.symbols ?? const IList<String>.empty()) {
+        counts.update(symbol, (count) => count + 1, ifAbsent: () => 1);
+      }
+    }
+    return counts.lock;
+  }
 }

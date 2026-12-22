@@ -51,6 +51,10 @@ class RollSummary extends Equatable {
   /// Count of dice marked as critical failures.
   late final int critFailureCount;
 
+  /// How many of each symbol the dice in [results] show. Symbols never cancel
+  /// each other, and a `#s` or `#f` count is not one.
+  IMap<String, int> get symbolCounts => results.symbolCounts;
+
   /// the parsed expression
   late final String expression;
 
@@ -125,6 +129,7 @@ class RollSummary extends Equatable {
         'failureCount': failureCount,
         'critSuccessCount': critSuccessCount,
         'critFailureCount': critFailureCount,
+        'symbolCounts': symbolCounts.unlock,
         'pushCount': pushCount,
         'pushLimit': pushLimit,
         'results': results.map((e) => e.toJson()).toList(growable: false),
