@@ -889,7 +889,7 @@ DiceExpression.create('2dexpertise !"righteous"', dice: [expertise]);
   an extra die is marked `exploded`. The order of the dice can differ: the formula finishes one die and its extra
   dice before it goes on to the next. A chain stops after 1,000 extra dice, as with `!`.
 * `DiceExpression.create` throws a `FormatException` when no die before the operator can show the symbol, and when a
-  die shows it on every face, because that would never end. `!o` works on such a die.
+  die shows it on every face, because that would never end. `!o` works on such a die, and so does a count of 0.
 
 When the player decides which dice explode, as in Legend of the Five Rings, use a
 [step](#choosing-dice-after-a-roll) instead.

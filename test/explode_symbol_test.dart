@@ -320,6 +320,21 @@ void main() {
       expect(() => create('1dsun !"flare"'), returnsNormally);
     });
 
+    test('but not for a die the formula rolls none of', () async {
+      final rolled = await roll('(0dsun + 1dwild) !"burst"', [2, 1]);
+      expect(positions(rolled.results), [2, 1]);
+
+      for (final formula in ['0dsun !"light"', '(0dsun + 2dring) !"light"']) {
+        final none = await roll(formula, [1, 1]);
+        expect(exploded(none), everyElement(isFalse), reason: formula);
+      }
+      expectRefused(
+        '(0dsun + 1dsun) !"light"',
+        "'!\"light\"' would never end, because every face of the die 'sun' "
+            'shows that symbol',
+      );
+    });
+
     test('with a target, or as another operator', () {
       for (final formula in [
         '2dexpertise !"righteous" 2',

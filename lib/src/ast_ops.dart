@@ -1,4 +1,5 @@
 import 'package:mythic_dice_parser/src/ast_core.dart';
+import 'package:mythic_dice_parser/src/dice_expression.dart';
 import 'package:mythic_dice_parser/src/dice_roller.dart';
 import 'package:mythic_dice_parser/src/die_score_rule.dart';
 import 'package:mythic_dice_parser/src/enums.dart';
@@ -469,15 +470,21 @@ class CompoundingDice extends BinaryDice {
 
 /// Exploding dice operation (!, !o, !"symbol", !o"symbol").
 class ExplodingDice extends BinaryDice {
-  /// Creates an exploding dice op.
+  /// Creates an exploding dice op for the [operator] `!` or `!o`, with its
+  /// comparison when a number makes a die explode.
   new(
-    super.name,
-    super.left,
-    super.right,
-    super.roller, {
+    String operator,
+    DiceExpression left,
+    DiceExpression right,
+    DiceResultRoller roller, {
     this.symbol,
     this.limit = DiceRoller.defaultRerollLimit,
-  }) {
+  }) : super(
+         symbol == null ? operator : '$operator"$symbol"',
+         left,
+         right,
+         roller,
+       ) {
     if (name.startsWith('!o')) {
       limit = 1;
     }

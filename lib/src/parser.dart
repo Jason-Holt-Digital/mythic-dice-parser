@@ -169,7 +169,7 @@ Parser<DiceExpression> parserBuilder(
         ).map((v) => v.$2).trim(),
       ).skip(after: (_operandStart | string('!!')).not()),
       (a, op, b) => ExplodingDice(
-        '${op.$1.toLowerCase()}"${op.$2}"',
+        op.$1.toLowerCase(),
         foldSubtractions(a),
         b,
         roller,
