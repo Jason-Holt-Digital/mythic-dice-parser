@@ -174,8 +174,7 @@ class SubOp extends Binary {
     final lhs = await left();
     final rhs = await right();
     if (!_folded) return lhs - rhs;
-    return RollResult.fromRollResult(
-      rhs,
+    return RollResult(
       expression: '(${lhs.expression} - ${rhs.expression})',
       opType: OpType.subtract,
       results: [
@@ -365,6 +364,7 @@ class AggregateOp extends DiceOp {
         ...outcome.results.map(RolledDie.discard),
       ],
       left: outcome,
+      tags: outcome.tags,
     );
   }
 }

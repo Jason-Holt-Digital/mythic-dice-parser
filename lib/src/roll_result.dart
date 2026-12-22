@@ -48,8 +48,7 @@ class RollResult extends Equatable {
   /// this is so we can explode a dice expr like `(2d6 + 1)!`.
   /// NOTE: A side-effect of this decision is `(2d6 + 2d10)!`
   /// will explode with 10s, not 6s.
-  RollResult operator +(RollResult other) => RollResult.fromRollResult(
-    other,
+  RollResult operator +(RollResult other) => RollResult(
     expression: '($expression + ${other.expression})',
     results: results + other.results,
     discarded: discarded + other.discarded,
@@ -63,8 +62,7 @@ class RollResult extends Equatable {
   /// Results are collapsed into a single value (the product),
   /// all other rolled die are discarded.
   ///
-  RollResult operator *(RollResult other) => RollResult.fromRollResult(
-    other,
+  RollResult operator *(RollResult other) => RollResult(
     expression: '($expression * ${other.expression})',
     results: [
       RolledDie.singleVal(
@@ -85,8 +83,7 @@ class RollResult extends Equatable {
   ///
   /// The results of [other] stay in the results with `subtracted` set and a
   /// negated result, so a push can re-roll its dice.
-  RollResult operator -(RollResult other) => RollResult.fromRollResult(
-    other,
+  RollResult operator -(RollResult other) => RollResult(
     expression: '($expression - ${other.expression})',
     opType: OpType.subtract,
     results: [
@@ -118,6 +115,10 @@ class RollResult extends Equatable {
   final OpType opType;
 
   /// Client-defined tags from @key=value syntax. Set by TagOp.
+  ///
+  /// An operator on one pool, such as keep or explode, hands on the tags of
+  /// that pool. The result of `+`, `-`, `*` or a comma has none, because the
+  /// tags of one side do not apply to the other.
   final Map<String, String>? tags;
 
   /// sum of [results]

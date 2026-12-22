@@ -17,6 +17,6 @@ A Dart library that parses and rolls dice notation such as `2d6+4`. `README.md` 
 - `CommaOp` decides at run time whether its dice belong to labeled groups. The check must look at both `.results` and `.discarded`, or a group whose dice were all dropped loses its label.
 - Tags side by side (`@a=1 @b=2`) make one `TagOp`. A tag on the enclosing parentheses makes a second one, and the two are merged.
 - Named dice must stay lowercase in the parser. `dF` is tried first, so a name starting with a capital F would be read as fudge dice.
-- An operator that reads dice one by one (keep, drop, clamp, reroll, explode, count) must pass its left operand through `foldSubtractions` in `parser.dart`.
+- An operator that reads dice one by one (keep, drop, clamp, reroll, explode, count) must pass its left operand through `foldSubtractions` in `parser.dart`, and its result must have `tags: lhs.tags`, or a tag inside parentheses is lost.
 - A new operator must be added to `checkNamedDice` in `named_dice_check.dart`, or it will silently accept dice whose faces have no number or whose symbols it loses.
 - A roller answers for a `NamedDie` with the position of a face, not the number on it, also when the die has only numbers. `PreRolledDiceRoller([1])` gives a die with the faces -1, -1, 0, 0, 1, 1 a -1.

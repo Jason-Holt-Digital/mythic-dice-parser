@@ -182,6 +182,8 @@ void main() {
   * `2d6 @type=fire` -- attach a key-value tag to a roll
   * `2d6 @type=fire @source=spell` -- multiple tags on the same expression
   * Tags are stored on `GroupResult.tags` (when used with labels) or on `RollResult.tags`
+  * `(4d6 @type=fire) kh3` -- a tag in parentheses stays with its pool through operators on that pool, such as keep, explode and scoring
+  * `(2d6 @type=fire) + 1d8` -- the sum has no tag, because the tag is for the `2d6` only. To tag the whole roll, write it at the end: `2d6 + 1d8 @type=fire`
   * Tag values cannot contain spaces, commas, or closing parentheses
 
 * push tags (rules for `reroll()`, see [Push rules in the formula](#push-rules-in-the-formula))
