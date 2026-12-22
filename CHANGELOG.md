@@ -1,5 +1,26 @@
 # Changelog
 
+## [10.0.0](https://github.com/Jason-Holt-Digital/mythic-dice-parser/compare/v9.0.0...v10.0.0) (2026-12-22)
+
+
+### ⚠ BREAKING CHANGES
+
+* DiceExpression.registerDieType, unregisterDieType, clearDieTypes and getDieType are removed. Pass the dice to each roll instead: `DiceExpression.create('4dfate', dice: [fate])`. A die name must be lowercase and a die needs at least two faces. For a named die, a roller gives the position of the face from 1, and not its number.
+
+### Features
+
+* add Code Walkthrough automation ([#32](https://github.com/Jason-Holt-Digital/mythic-dice-parser/issues/32)) ([92b7b50](https://github.com/Jason-Holt-Digital/mythic-dice-parser/commit/92b7b50222c7278e55c069c8d5b62f1378fca75b))
+* **explode:** explode custom dice on a symbol ([#46](https://github.com/Jason-Holt-Digital/mythic-dice-parser/issues/46)) ([6121bd5](https://github.com/Jason-Holt-Digital/mythic-dice-parser/commit/6121bd580b9d58651de3c333fea0ebcdb8408d55))
+* **push:** add [@lock](https://github.com/lock)=f, a push that keeps only failures ([#39](https://github.com/Jason-Holt-Digital/mythic-dice-parser/issues/39)) ([2f81842](https://github.com/Jason-Holt-Digital/mythic-dice-parser/commit/2f81842bbf67343afffa22fa25a2e71383d42c89))
+* roll custom dice with symbols, passed in with each roll ([#45](https://github.com/Jason-Holt-Digital/mythic-dice-parser/issues/45)) ([5fad60d](https://github.com/Jason-Holt-Digital/mythic-dice-parser/commit/5fad60d51da1464259e8defeceaab51d9dc557da))
+* **roll:** let a player keep, drop, re-roll or roll another of each die ([#44](https://github.com/Jason-Holt-Digital/mythic-dice-parser/issues/44)) ([23c3a96](https://github.com/Jason-Holt-Digital/mythic-dice-parser/commit/23c3a96b9e926017b3a89d9899d0210afcd39de0))
+
+
+### Bug Fixes
+
+* **parser:** reject invalid and over-limit dice counts with FormatException ([#34](https://github.com/Jason-Holt-Digital/mythic-dice-parser/issues/34)) ([4cb36c3](https://github.com/Jason-Holt-Digital/mythic-dice-parser/commit/4cb36c37c48761fb395daf4a06f11045f530408e))
+* **tags:** keep a tag with the pool it is written for ([#47](https://github.com/Jason-Holt-Digital/mythic-dice-parser/issues/47)) ([7a5945d](https://github.com/Jason-Holt-Digital/mythic-dice-parser/commit/7a5945d8f2de00ba525b0462ac012c0cd5a4699c))
+
 ## [9.0.0](https://github.com/Jason-Holt-Digital/mythic-dice-parser/compare/v8.3.0...v9.0.0) (2026-10-28)
 
 
