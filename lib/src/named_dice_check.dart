@@ -6,7 +6,7 @@ import 'package:mythic_dice_parser/src/enums.dart';
 import 'package:mythic_dice_parser/src/named_die.dart';
 
 /// A named die in a formula: whether a label is around it, and whether the
-/// formula rolls [none] of it because its count is a literal 0, as in `0dring`.
+/// formula rolls none of it because its count is a literal 0, as in `0dring`.
 typedef DieInFormula = ({NamedDie die, bool labeled, bool none});
 
 /// The named dice that [expression] leaves as single dice in its results.
