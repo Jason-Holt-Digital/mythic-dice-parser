@@ -13,7 +13,8 @@ typedef DieInFormula = ({NamedDie die, bool labeled, bool none});
 ///
 /// Throws a [FormatException] when an operator in [expression] cannot work
 /// with the faces of a die: it needs a number that a face does not have, or
-/// it would turn dice that show symbols into one number.
+/// it would turn dice that show symbols into one number. Also when an operator
+/// on named dice lacks its target.
 Iterable<DieInFormula> checkNamedDice(DiceExpression expression) {
   Never refuse(String message) =>
       throw FormatException(message, expression.toString());
@@ -44,6 +45,20 @@ Iterable<DieInFormula> checkNamedDice(DiceExpression expression) {
     return dice;
   }
 
+  /// The dice of [operand], which [operator] compares with [target]. Without
+  /// a target, it fails only after the dice are rolled.
+  Iterable<DieInFormula> compared(
+    DiceExpression operand,
+    String operator,
+    DiceExpression target,
+  ) {
+    final dice = numbered(operand, operator);
+    if (dice.isNotEmpty && target is SimpleValue && target.value.isEmpty) {
+      refuse("'$operator' needs a number after it");
+    }
+    return dice;
+  }
+
   switch (expression) {
     case NamedDice(:final left, :final die):
       numbered(left, 'd', numbersOnly: true);
@@ -57,15 +72,15 @@ Iterable<DieInFormula> checkNamedDice(DiceExpression expression) {
       numbered(left, 'd', numbersOnly: true);
       return const [];
     case CountOp(:final name, :final left, :final right, :final countType):
-      if (countType != CountType.count) return numbered(left, name);
-      // Without a target, `#` counts the dice whatever they show. A `#>`
-      // without one fails when it is rolled.
+      // Without a target, `#` counts the dice whatever they show.
       if (right case SimpleValue(value: '') when name == '#') {
         checkNamedDice(left);
-      } else {
-        numbered(left, name);
+        return const [];
       }
-      return const [];
+      final dice = const {'#', '#s', '#f', '#cs', '#cf'}.contains(name)
+          ? numbered(left, name)
+          : compared(left, name, right);
+      return countType == CountType.count ? const [] : dice;
     case SortOp(:final name, :final left):
       return numbered(left, name);
     case CompoundingDice(:final name, :final left, :final right):
@@ -87,9 +102,11 @@ Iterable<DieInFormula> checkNamedDice(DiceExpression expression) {
       }
       return dice;
     case DropOp(:final name, :final left, :final right) ||
-        DropHighLowOp(:final name, :final left, :final right) ||
         ClampOp(:final name, :final left, :final right) ||
-        RerollDice(:final name, :final left, :final right) ||
+        RerollDice(:final name, :final left, :final right):
+      numbered(right, name, numbersOnly: true);
+      return compared(left, name, right);
+    case DropHighLowOp(:final name, :final left, :final right) ||
         ExplodingDice(:final name, :final left, :final right):
       numbered(right, name, numbersOnly: true);
       return numbered(left, name);

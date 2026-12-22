@@ -860,6 +860,7 @@ to the `@lock` tags, so pass `lockWhere` to `reroll()` to keep the dice that sho
 * `*`, the right side of `-`, `!!`, `{}` and a comma without labels subtract dice or add them up to one number. They
   refuse a die with symbols, because the symbols would be lost. Join pools with `+`, or give them labels.
 * `3dring#` works on any die and gives the number of dice.
+* An operator that needs a number after it, such as `#>`, `r` or `c>`, is refused without one.
 
 ## Exploding on a symbol
 
