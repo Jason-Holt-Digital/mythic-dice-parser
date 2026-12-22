@@ -185,12 +185,8 @@ class RollResult extends Equatable {
         'opType': opType.name,
         'results': results.map((e) => e.toJson()).toList(growable: false),
         'discarded': discarded.map((e) => e.toJson()).toList(growable: false),
-        'left': left != null && left?.opType != OpType.value
-            ? left?.toJson()
-            : null,
-        'right': right != null && right?.opType != OpType.value
-            ? right?.toJson()
-            : null,
+        'left': _operandJson(left),
+        'right': _operandJson(right),
         'total': total,
         'successCount': successCount,
         'failureCount': failureCount,
@@ -204,6 +200,13 @@ class RollResult extends Equatable {
             (v is Iterable && v.isEmpty) ||
             (v is int && v == 0),
       );
+
+  /// A plain number is left out, because the expression shows it. Its tags are
+  /// nowhere else.
+  static Map<String, dynamic>? _operandJson(RollResult? operand) =>
+      operand?.opType == OpType.value && operand?.tags == null
+      ? null
+      : operand?.toJson();
 }
 
 /// Pretty-prints a [RollResult] tree with indentation.

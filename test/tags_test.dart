@@ -100,6 +100,30 @@ void main() {
     });
   });
 
+  test('a tag on a plain number is in the JSON of that number', () async {
+    final sum = await roll('1d8 + (2 @source=bonus)');
+    expect(sum.detailedResults.tags, isNull);
+
+    final json = sum.detailedResults.toJson();
+    expect((json['right'] as Map<String, dynamic>)['tags'], {
+      'source': 'bonus',
+    });
+
+    final plain = await roll('1d8 + 2');
+    expect(plain.detailedResults.toJson(), isNot(contains('right')));
+  });
+
+  test('a comma needs parentheses for a tag on the whole roll', () async {
+    final last = await roll('"A": 2d6, "B": 1d8 @a=1');
+    expect(last.groups!['A']!.tags, isNull);
+    expect(last.groups!['B']!.tags, {'a': '1'});
+
+    final whole = await roll('("A": 2d6, "B": 1d8) @a=1');
+    expect(whole.detailedResults.tags, {'a': '1'});
+    expect(whole.groups!['A']!.tags, {'a': '1'});
+    expect(whole.groups!['B']!.tags, {'a': '1'});
+  });
+
   test('a tag at the end covers a whole sum', () async {
     final rolled = await roll('"A": 5d10 + 4 @keep=3');
 
