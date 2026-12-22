@@ -8,7 +8,12 @@ import 'package:mythic_dice_parser/src/roll_result.dart';
 import 'package:mythic_dice_parser/src/rolled_die.dart';
 import 'package:mythic_dice_parser/src/utils.dart';
 
-/// Abstract interface for producing random die values.
+/// Abstract interface for producing die values: random, or from outside
+/// (physical dice, a 3D dice engine).
+///
+/// The parser checks what a roller returns. A roll fails with a [RangeError]
+/// when there is not one value for each die or a value is not a face of the
+/// die.
 abstract class DiceRoller {
   /// minimum dice to roll (0)
   static const minDice = 0;
@@ -67,7 +72,8 @@ final class PreRolledDiceRollerExhaustedException implements Exception {
   String toString() => message;
 }
 
-/// A [DiceRoller] that consumes pre-rolled values in order.
+/// A [DiceRoller] that consumes pre-rolled values in order. Values left over
+/// after the roll are ignored.
 final class PreRolledDiceRoller extends DiceRoller {
   /// Creates a roller that yields [values] in sequence.
   new(Iterable<int> values) : _values = Queue<int>.of(values);
@@ -266,6 +272,31 @@ class DiceResultRoller with LoggingMixin {
 
   final DiceRoller _diceRoller;
 
+  /// The values of [rolled], which must be one face of [die] for each of
+  /// [ndice] dice. Every [DiceRoller] is checked here, because its values can
+  /// come from a player or a device.
+  static Future<List<int>> _faces(
+    Stream<int> rolled, {
+    required int ndice,
+    required String die,
+    required bool Function(int value) isFace,
+  }) async {
+    final values = await rolled.toList();
+    if (values.length != ndice) {
+      throw RangeError.value(
+        values.length,
+        'rolled values',
+        'Expected $ndice values for $ndice$die',
+      );
+    }
+    for (final value in values) {
+      if (!isFace(value)) {
+        throw RangeError.value(value, 'rolled value', 'Not a face of a $die');
+      }
+    }
+    return values;
+  }
+
   /// Re-rolls a single [rolledDie] using the same die type.
   Future<RollResult> reroll(RolledDie rolledDie, [String msg = '']) async {
     switch (rolledDie.dieType) {
@@ -291,9 +322,12 @@ class DiceResultRoller with LoggingMixin {
     final results = <RolledDie>[];
     final discarded = <RolledDie>[];
     for (var i = 0; i < ndice; i++) {
-      final digits = await _diceRoller
-          .roll(ndice: 2, nsides: 6, dieType: DieType.d66)
-          .toList();
+      final digits = await _faces(
+        _diceRoller.roll(ndice: 2, nsides: 6, dieType: DieType.d66),
+        ndice: 2,
+        die: 'd6',
+        isFace: (value) => value >= 1 && value <= 6,
+      );
       logger.finest(() => 'roll ${ndice}D66 => $digits $msg');
       final tens = digits[0];
       final ones = digits[1];
@@ -320,9 +354,12 @@ class DiceResultRoller with LoggingMixin {
   /// Roll ndice of nsides and return results
   Future<RollResult> roll(int ndice, int nsides, [String msg = '']) async {
     // nextInt is zero-inclusive; add 1 so result will be in range 1-nsides
-    final results = await _diceRoller
-        .roll(ndice: ndice, nsides: nsides)
-        .toList();
+    final results = await _faces(
+      _diceRoller.roll(ndice: ndice, nsides: nsides),
+      ndice: ndice,
+      die: 'd$nsides',
+      isFace: (value) => value >= 1 && value <= nsides,
+    );
     logger.finest(() => 'roll ${ndice}d$nsides => $results $msg');
     return RollResult(
       expression: '${ndice}d$nsides',
@@ -335,9 +372,16 @@ class DiceResultRoller with LoggingMixin {
 
   /// Roll N fudge dice, return results
   Future<RollResult> rollFudge(int ndice, [String msg = '']) async {
-    final results = await _diceRoller
-        .rollVals(ndice, DiceRoller.defaultFudgeVals, dieType: DieType.fudge)
-        .toList();
+    final results = await _faces(
+      _diceRoller.rollVals(
+        ndice,
+        DiceRoller.defaultFudgeVals,
+        dieType: DieType.fudge,
+      ),
+      ndice: ndice,
+      die: 'dF',
+      isFace: DiceRoller.defaultFudgeVals.contains,
+    );
 
     logger.finest(() => 'roll ${ndice}dF => $results $msg');
 
@@ -354,13 +398,16 @@ class DiceResultRoller with LoggingMixin {
     IList<int> sideVals, [
     String msg = '',
   ]) async {
-    final results = await _diceRoller
-        .rollVals(
-          ndice,
-          sideVals.toList(growable: false),
-          dieType: DieType.nvals,
-        )
-        .toList();
+    final results = await _faces(
+      _diceRoller.rollVals(
+        ndice,
+        sideVals.toList(growable: false),
+        dieType: DieType.nvals,
+      ),
+      ndice: ndice,
+      die: 'd${sideVals.toString(false)}',
+      isFace: sideVals.contains,
+    );
 
     logger.finest(
       () => 'roll ${ndice}d${sideVals.toString(false)} => $results $msg',
