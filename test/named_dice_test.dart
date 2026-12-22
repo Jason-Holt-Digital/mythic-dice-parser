@@ -621,6 +621,32 @@ void main() {
       }
     });
 
+    test('that need a target are refused without one', () {
+      for (final (formula, operator) in [
+        ('2ddamage#>', '#>'),
+        ('2ddamage#s>=', '#s>='),
+        ('2ddamage r', 'r'),
+        ('2ddamage ro<', 'ro<'),
+        ('2ddamage c>', 'c>'),
+        ('2ddamage ->', '->'),
+        ('(1d6 + 1dfate) -=', '-='),
+      ]) {
+        expect(
+          () => create(formula),
+          refuses("'$operator' needs a number after it"),
+          reason: formula,
+        );
+      }
+      for (final formula in [
+        '2ddamage#',
+        '2ddamage#s',
+        '2ddamage kh',
+        '1d6#>',
+      ]) {
+        expect(() => create(formula), returnsNormally, reason: formula);
+      }
+    });
+
     test('that subtract dice or make them one number refuse symbols', () {
       for (final (formula, operator) in [
         ('10 - 2ddamage', '-'),
