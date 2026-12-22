@@ -78,6 +78,11 @@ class NamedDie extends Equatable {
   /// The faces. The position of a face is its place here, counted from 1.
   final IList<DieFace> faces;
 
+  /// The number on each of [faces], with 0 for a face without one.
+  late final IList<int> faceNumbers = IList(
+    faces.map((face) => face.number ?? 0),
+  );
+
   /// The face at [position], counted from 1.
   ///
   /// Throws a [RangeError] when the die has no such face.
