@@ -25,16 +25,16 @@ jobs:
           curl --retry 5 --retry-delay 2 --retry-all-errors -fsSL https://app.factory.ai/cli | sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       # Droid reads custom models from ~/.factory/settings.json.
-      - name: Register Opus 5.5 on the Anthropic API key
+      - name: Register Opus 5.6 on the Anthropic API key
         run: |
           mkdir -p ~/.factory
           settings=~/.factory/settings.json
           [ -s "$settings" ] || echo '{}' > "$settings"
           jq '.customModels = [{
-            "id": "custom:anthropic-api:opus-5-5",
-            "displayName": "Anthropic API: Opus 5.5",
-            "model": "claude-opus-5-5",
-            "baseModelId": "claude-opus-5-5",
+            "id": "custom:anthropic-api:opus-5-6",
+            "displayName": "Anthropic API: Opus 5.6",
+            "model": "claude-opus-5-6",
+            "baseModelId": "claude-opus-5-6",
             "baseUrl": "https://api.anthropic.com",
             "apiKey": "${ANTHROPIC_API_KEY}",
             "provider": "anthropic",
@@ -51,7 +51,7 @@ jobs:
         # usage. Without the key, use Factory's own walkthrough model.
         run: |
           set +e
-          model=custom:anthropic-api:opus-5-5
+          model=custom:anthropic-api:opus-5-6
           [ -n "$ANTHROPIC_API_KEY" ] || model=code-walkthrough
           droid pull-request walkthrough -m "$model" -r medium --url "$PR_URL" 2>&1 | tee walkthrough.log
           status=${PIPESTATUS[0]}
