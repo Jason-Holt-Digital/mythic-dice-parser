@@ -36,6 +36,18 @@ jobs:
           persist-credentials: false
 
       - name: Run Droid Exec
-        uses: Factory-AI/droid-action@260eac443df653198ed70e9ea9d32980cfabde23 # v13
+        uses: Factory-AI/droid-action@035954f0d86a72304d87a75a8625aa34699e1274 # v14
         with:
           factory_api_key: ${{ secrets.FACTORY_API_KEY }}
+
+      # droid-action also succeeds when a review stops before it posts its results.
+      # Only reviews have a lifecycle file; one skipped on purpose has a reason.
+      - name: Check that a requested review finished
+        run: |
+          files="$RUNNER_TEMP/droid-prompts"
+          if [ -f "$files/review_lifecycle.json" ] &&
+            [ ! -f "$files/review_post_results.json" ] &&
+            ! jq -e '.skipReason' "$files/review_lifecycle.json" > /dev/null; then
+            echo "::error::The Droid review stopped before it posted its results."
+            exit 1
+          fi
