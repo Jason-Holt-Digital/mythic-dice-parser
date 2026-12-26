@@ -1,7 +1,8 @@
 # One deep review, with a security check, when a PR is opened, reopened, or
 # marked ready. Comment `@droid review` for another one (droid.yml).
 # Runs on Factory usage. When that is used up, the next API key that works takes
-# over; when none is left, the job ends green without a review.
+# over; when none is left, the job ends green without a review. A review that
+# stops for any other reason turns the job red.
 name: Droid Auto Review
 
 on:
@@ -153,10 +154,22 @@ jobs:
           security_model: custom:review-key
           reasoning_effort: medium
 
-      # droid-action also succeeds without a review when the pull request changes
-      # this file. It has no token output then.
-      - name: Name the option the review ran on
+      # droid-action also succeeds when its first pass leaves no findings file and
+      # nothing is posted. Only a posted review has a results file, also when it
+      # has no findings. A review skipped on purpose has a reason instead.
+      # When the pull request changes this file, droid-action does nothing and has
+      # no token output.
+      - name: Check that the review finished
         if: (steps.review.outcome == 'success' && steps.review.outputs.github_token) || steps.key.outputs.option
         env:
           OPTION: ${{ steps.key.outputs.option || 'Factory usage' }}
-        run: echo "Droid review ran on $OPTION." >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          files="$RUNNER_TEMP/droid-prompts"
+          if [ -f "$files/review_post_results.json" ]; then
+            echo "Droid review ran on $OPTION." >> "$GITHUB_STEP_SUMMARY"
+          elif reason=$(jq -er '.skipReason' "$files/review_lifecycle.json"); then
+            echo "No Droid review: $reason" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::error::The Droid review stopped before it posted its results."
+            exit 1
+          fi
